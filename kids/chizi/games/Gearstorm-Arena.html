@@ -586,7 +586,13 @@ void surfDetail(){
   #ifdef SURF_FLOW
   q += vec3(0.0, uTime * 0.12, 0.0) + (texture2D(tNoise, vOP.xy * 0.07 + uTime * 0.02).rgb - 0.5) * 1.2;
   #endif
+  #ifdef PLATES
+  // plates and walls mostly face one way: read only the projections that count
+  vec3 qx = dFdx(q), qy = dFdy(q); w = max(w - 0.015, vec3(0.0)); w /= (w.x + w.y + w.z); vec4 a = vec4(0.5), b = vec4(0.5), c = vec4(0.5);
+  if (w.x > 0.0) a = textureGrad(tSurf, q.zy, qx.zy, qy.zy); if (w.y > 0.0) b = textureGrad(tSurf, q.xz + 0.37, qx.xz, qy.xz); if (w.z > 0.0) c = textureGrad(tSurf, q.xy + 0.71, qx.xy, qy.xy);
+  #else
   vec4 a = texture2D(tSurf, q.zy), b = texture2D(tSurf, q.xz + 0.37), c = texture2D(tSurf, q.xy + 0.71);
+  #endif
   vec2 na = a.xy * 2.0 - 1.0, nb = b.xy * 2.0 - 1.0, nc = c.xy * 2.0 - 1.0;
   gDN = vec3(0.0, na.y, na.x) * w.x + vec3(nb.x, 0.0, nb.y) * w.y + vec3(nc.x, nc.y, 0.0) * w.z;
   gCav = a.z * w.x + b.z * w.y + c.z * w.z; gSurfA = a.w * w.x + b.w * w.y + c.w * w.z;
@@ -712,7 +718,7 @@ class GameStd extends _BaseStd {
     this.uCrack = { value: o.crack ? (o.crack.isColor ? o.crack : lin(o.crack).multiplyScalar(4)) : new THREE.Color(0, 0, 0) };
     for (const k of ['fragColor', 'fragPars', 'fragNormal', 'fragEnd', 'extraUniforms']) this[k] = o[k];
     const d = { STANDARD: '', GFOG: '' };
-    if (o.surf) { d.SURF = ''; d['SURF_' + (o.surf === 'metal' ? 'MECH' : o.surf.toUpperCase())] = ''; if (o.surf === 'goo') d.SURF_FLOW = ''; }
+    if (o.surf) { d.SURF = ''; d['SURF_' + (o.surf === 'metal' ? 'MECH' : o.surf.toUpperCase())] = ''; if (o.surf === 'goo') d.SURF_FLOW = ''; if (GL2 && (o.surf === 'conc' || o.surf === 'mech' || o.surf === 'metal')) d.PLATES = ''; }
     if (o.rim) d.RIM = o.rim.toFixed(2);
     this.defines = Object.assign(d, o.defs || {});
     this.onBeforeCompile = stdPatch;
@@ -1005,8 +1011,8 @@ const GFX = [
   { name: 'Medium', px: 1.5e6, msaa: 4, ao: 0, ssr: 12, rays: 1, bloom: 5, shadow: 2048, sharp: 1, split: 1, compact: 1 },
   { name: 'High', px: 2.6e6, msaa: 4, ao: 1, ssr: 22, rays: 1, bloom: 6, shadow: 4096, sharp: 1 }
 ];
-const gfx = { mode: 'auto', level: isTouch ? 1 : 2, scale: 1, acc: 0, n: 0, hold: 3 };
-try { const g = localStorage.getItem('gearstorm-gfx'); if (['0', '1', '2'].includes(g)) { gfx.mode = g; gfx.level = +g; } } catch (e) {}
+const gfx = { mode: 'auto', level: isTouch ? 1 : 2, scale: isTouch ? 0.85 : 1, acc: 0, n: 0, hold: 3 };
+try { const g = localStorage.getItem('gearstorm-gfx'); if (['0', '1', '2'].includes(g)) { gfx.mode = g; gfx.level = +g; gfx.scale = 1; } } catch (e) {}
 function applyGfx() {
   const L = GFX[gfx.level], w = innerWidth, h = innerHeight, full = Math.min(window.devicePixelRatio || 1, 2);
   const pr = Math.min(full, Math.sqrt(L.px / Math.max(1, w * h)));
@@ -1030,7 +1036,7 @@ function tuneGfx(ms) {
     if (gfx.up && gameTime - gfx.up < 12) gfx.noUp = true;
     if (gfx.scale > floor + 0.01) gfx.scale = Math.max(floor, gfx.scale * clamp(Math.sqrt(17 / avg), 0.8, 0.94)); else if (gfx.level > 0 && avg > 27) { gfx.level--; gfx.scale = 1; } else return;
     gfx.was = avg; gfx.good = 0; gfx.hold = 0.6; resize();
-  } else if (avg < 17.4 && gfx.scale < 1 && !gfx.noUp) { gfx.good = (gfx.good || 0) + 1; if (gfx.good >= 12) { gfx.good = 0; gfx.scale = Math.min(1, gfx.scale * 1.08); gfx.up = gameTime; gfx.hold = 0.6; resize(); } } else gfx.good = 0;
+  } else if (avg < 17.4 && gfx.scale < 1 && !gfx.noUp) { gfx.good = (gfx.good || 0) + 1; if (gfx.good >= 6) { gfx.good = 0; gfx.scale = Math.min(1, gfx.scale * 1.08); gfx.up = gameTime; gfx.hold = 0.6; resize(); } } else gfx.good = 0;
 }
 /* ---------------- world ---------------- */
 const ARENA = 300;
@@ -6279,7 +6285,7 @@ function frame(now) {
 }
 
 const GFX_OPTS = ['auto', '2', '1', '0'];
-function setGfx(m) { gfx.mode = m; gfx.scale = 1; gfx.hold = 3; gfx.acc = gfx.n = gfx.was = gfx.flat = 0; gfx.locked = gfx.noUp = false; if (m !== 'auto') gfx.level = +m; else gfx.level = isTouch ? 1 : 2; try { localStorage.setItem('gearstorm-gfx', m); } catch (e) {} for (const id of ['optGfx', 'optGfx2']) $(id).querySelector('b').textContent = m === 'auto' ? 'Auto' : GFX[+m].name; resize(); }
+function setGfx(m) { gfx.mode = m; gfx.scale = m === 'auto' && isTouch ? 0.85 : 1; gfx.hold = 3; gfx.acc = gfx.n = gfx.was = gfx.flat = 0; gfx.locked = gfx.noUp = false; if (m !== 'auto') gfx.level = +m; else gfx.level = isTouch ? 1 : 2; try { localStorage.setItem('gearstorm-gfx', m); } catch (e) {} for (const id of ['optGfx', 'optGfx2']) $(id).querySelector('b').textContent = m === 'auto' ? 'Auto' : GFX[+m].name; resize(); }
 for (const id of ['optGfx', 'optGfx2']) $(id).onclick = () => setGfx(GFX_OPTS[(GFX_OPTS.indexOf(gfx.mode) + 1) % 4]);
 for (const id of ['optView', 'optView2']) { $(id).onclick = () => setView(!FP.on); $(id).querySelector('b').textContent = FP.on ? 'First person' : 'Third person'; }
 for (const id of ['optGfx', 'optGfx2']) $(id).querySelector('b').textContent = gfx.mode === 'auto' ? 'Auto' : GFX[+gfx.mode].name;
