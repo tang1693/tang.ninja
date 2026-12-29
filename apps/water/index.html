@@ -372,7 +372,7 @@ void main() {                                                                  /
 const SKIRT_FS = n => SCN(n) + `
 in vec3 vW; in vec2 vN; out vec4 o;
 void main() { bool night = uTheme == 1; float lit = max(dot(vN, normalize(lightDir().xy)), 0.0), m = mk(vW.xy - vN * 0.5); vec3 col;
-  if (vW.z < uBot * 0.7) col = (night ? vec3(.035, .03, .055) : vec3(.085, .085, .095)) * (0.85 + 0.3 * lit);   // the plinth
+  if (vW.z < uBot * 0.7) col = (night ? vec3(.10, .07, .15) : vec3(.17, .17, .19)) * (0.8 + 0.4 * lit);   // the plinth
   else if (m >= 0.5) { float t = clamp(vW.z / (uBot * 0.7), 0.0, 1.0);                                       // the water column, darker with depth
     col = mix(night ? vec3(.24, .15, .46) : vec3(.17, .44, .80), night ? vec3(.08, .05, .17) : vec3(.05, .16, .38), pow(t, 0.8)) * (0.82 + 0.18 * lit); }
   else col = sideCol(vN);
@@ -458,7 +458,9 @@ const PRESETS = [
   { id: 'harbour', name: '维港', size: 4160, open: true, boats: 7, wave: false, desc: '维多利亚港，两岸码头和防波堤（影片里那片海）',
     make() { const n = S.n, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true });
       x.imageSmoothingEnabled = true; x.drawImage(seaImg, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data;
-      for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) S.mask[y * n + i] = d[((n - 1 - y) * n + i) * 4] > 127 ? 255 : 0; } },     // grid row 0 = south
+      for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) S.mask[y * n + i] = d[((n - 1 - y) * n + i) * 4] > 127 ? 255 : 0;       // grid row 0 = south
+      const m = S.mask; for (let i = 0; i < n; i++) { m[i] = m[n + i]; m[(n - 1) * n + i] = m[(n - 2) * n + i]; }                     // the resampled picture leaves a one-cell strip of sea round the edge
+      for (let y = 0; y < n; y++) { m[y * n] = m[y * n + 1]; m[y * n + n - 1] = m[y * n + n - 2]; } } },
   { id: 'piers', name: '码头', size: 1600, open: true, boats: 4, wave: false, desc: '一排长短不一的码头，外面一道防波堤',
     make(seed) { const R = rng(seed * 7 + 3), piers = [];
       let x = 0.06; while (x < 0.92) { const w = 0.012 + R() * 0.02, l = 0.12 + R() * 0.28, ang = (R() - 0.5) * 0.5; piers.push({ x, w, l, ang, t: R() < 0.35 }); x += w + 0.035 + R() * 0.06; }
