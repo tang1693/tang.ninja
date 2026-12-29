@@ -119,12 +119,14 @@ kbd { font: 10.5px ui-monospace, Menlo, monospace; border: 1px solid var(--line)
 
   <section>
     <div class="grid g2"><button id="pause">暂停 <kbd>空格</kbd></button><button id="reset">水面复位 <kbd>R</kbd></button></div>
+    <button id="zip" class="wide" style="margin-top:6px">下载整个项目（.zip）</button>
     <div id="status"></div>
   </section>
 </aside>
 <div id="err"></div>
 <script>
 'use strict';
+const PAGE0 = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;     // this page as parsed, before the script touches it: the .zip falls back on it when opened from a file
 // ============================================================================================================
 // 水 · a shallow-water sandbox, taken from the harbour film's sky-world sea (tang.ninja/harbour, the water layer).
 // State texel (i, j) = (eta, u, v, foam): eta = surface height above rest at the cell centre, u = velocity on the
@@ -827,6 +829,74 @@ function loadPreset(keepBoats) {
   boats = keepBoats ? oldBoats.filter(b => isSea(b.a[0] * N, b.a[1] * N) && isSea(b.b[0] * N, b.b[1] * N)) : autoBoats(preset.boats);
   $('#regen').disabled = !['piers', 'breakwater', 'islands', 'canals'].includes(preset.id); $('#regen').style.opacity = $('#regen').disabled ? .4 : 1;
   status(); }
+
+// ---------- the whole project as a .zip, packed here in the browser from this very page, so it always matches what is online ----------
+const README = `# 水 · 浅水方程沙盒
+
+在线版：https://water.tang.ninja/
+
+## 怎么打开
+
+双击 index.html，用 Chrome、Safari、Edge 或 Firefox 打开就能玩。不用安装，不用联网。
+要一个支持 WebGL2 的浏览器，近几年的电脑和手机都可以。
+
+## 文件
+
+- index.html：整个沙盒就这一个文件，样式、代码和维港地形图都在里面。
+- simsea_big.png：维港地形图（白色是水，黑色是陆地）。index.html 里已经内嵌了一份，单独放出来方便看或替换。
+- README.md：这份说明。
+
+## 操作
+
+- 工具（按 1–6 切换）：推水、水滴、染料、画陆地、擦陆地、放船。
+- 相机：⌥ 或右键拖动，转一圈、抬低镜头；Shift 拖动平移；滚轮或捏合拉远拉近；触控板左右滑、Q / E 也能转；拖左下角的罗盘转，点一下回到北朝上。
+- 空格暂停，R 让水面复位。
+- 网址后面加 ?n=384、?n=512、?n=768 或 ?n=1024 换网格精度：越大越细，也越费显卡。
+
+## 代码在哪
+
+都在 index.html 的 <script> 里，按顺序分段，每段开头有注释：
+
+1. simulation shaders：浅水方程，交错网格。每一步三遍：(A) 顺着水流搬运速度和泡沫，加上推水；(B) 用通量散度更新水面高度；(C) 按水面坡度加速，加上船体的压力。开放边界把波吸收掉。
+2. 染料：每帧一次，用 MacCormack 方法跟着水流走。
+3. scene shaders：把水面、陆地、四周的盘子和船画成桌上的模型。
+4. terrain presets：七种地形。
+5. boats：船在两点之间来回开。
+6. camera、pointer：相机和鼠标。
+7. UI、main loop。
+
+## 换成自己的地形
+
+准备一张正方形 PNG，白色是水、黑色是陆地。在 Mac 的终端里运行 base64 -i 你的图.png | pbcopy，
+把复制到的那一长串替换 index.html 里 SEA_PNG 中 data:image/png;base64, 后面的部分，
+再把 PRESETS 里“维港”那一项的 size 改成地图的边长（米）。
+`;
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+async function deflateRaw(b) { if (typeof CompressionStream === 'undefined') return null;
+  try { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch (e) { return null; } }
+async function makeZip(files) {                                                // [[name, bytes]] -> a .zip Blob (deflated where the browser can, else stored)
+  const enc = new TextEncoder(), parts = [], cen = [], d = new Date(); let off = 0;
+  const time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, date = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
+  for (const [name, data] of files) { const nm = enc.encode(name), crc = crc32(data), z = await deflateRaw(data), dfl = !!z && z.length < data.length, body = dfl ? z : data;
+    const h = new DataView(new ArrayBuffer(30)); [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, dfl ? 8 : 0, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, body.length, 4], [22, data.length, 4], [26, nm.length, 2]]
+      .forEach(([o, v, w]) => w === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
+    const c = new DataView(new ArrayBuffer(46)); [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, dfl ? 8 : 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, body.length, 4], [24, data.length, 4], [28, nm.length, 2], [42, off, 4]]
+      .forEach(([o, v, w]) => w === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true));
+    parts.push(new Uint8Array(h.buffer), nm, body); cen.push(new Uint8Array(c.buffer), nm); off += 30 + nm.length + body.length; }
+  const size = cen.reduce((s, a) => s + a.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/zip' }); }
+async function projectZip() {
+  let page = PAGE0;
+  if (location.protocol.startsWith('http')) try { const r = await fetch(location.pathname, { cache: 'no-cache' }); if (r.ok) page = await r.text(); } catch (e) { }   // the file exactly as served
+  const enc = new TextEncoder(), png = Uint8Array.from(atob(SEA_PNG.split(',')[1]), ch => ch.charCodeAt(0));
+  return makeZip([['water-sandbox/index.html', enc.encode(page)], ['water-sandbox/README.md', enc.encode(README)], ['water-sandbox/simsea_big.png', png]]); }
+$('#zip').addEventListener('click', async () => { const btn = $('#zip'), label = btn.textContent; btn.disabled = true; btn.textContent = '正在打包…';
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(await projectZip()); a.download = 'water-sandbox.zip'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  catch (e) { alert('打包没成功：' + e.message); }
+  finally { btn.disabled = false; btn.textContent = label; } });
 
 // ---------- main loop ----------
 let acc = 0, last = performance.now(), ftA = 16;
