@@ -13,7 +13,7 @@ Yang Tang 的科研主页，加上孩子们做的浏览器游戏。
 | mozi.tang.ninja | `kids/mozi/games/` |
 | liangzi.tang.ninja | `kids/liangzi/games/` |
 | wind.tang.ninja | `apps/wind/index.html`（3D 风场 CFD 演示，源码在电脑上的 `Desktop/Claude/CFD/garden-wind-3d/`） |
-| water.tang.ninja | `apps/water/index.html`（浅水方程沙盒：维港等七种地形，推水、落水滴、染料、画陆地、放船、造浪机、下雨；水的代码来自维港影片里天上那片海；一个文件，什么都不依赖） |
+| water.tang.ninja | `apps/water/index.html`（浅水方程沙盒：维港等七种地形，推水、落水滴、染料、画陆地、放船、造浪机、下雨；像桌上的模型，相机可以 360° 转；水的代码来自维港影片里天上那片海；一个文件，什么都不依赖） |
 | tang.ninja/harbour/ | `apps/harbour/`（维港水晶模型滚动影片，4K 帧，由 Claude 从 Mac mini 上的渲染生成；要用 harbour.tang.ninja 需在 Cloudflare 加这个域名） |
 | tang.ninja/harbour-v/ | `apps/harbour-v/`（同一部影片的视频版测试：帧用 H.264 / AV1 视频压缩，浏览器用 WebCodecs 解码；不支持时用 harbour 的图片包） |
 
