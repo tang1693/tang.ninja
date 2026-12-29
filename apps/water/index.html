@@ -5,55 +5,61 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>水 · 浅水方程沙盒</title>
 <style>
-:root { --ink: #141414; --paper: #f3efe6; --card: #fbf9f4; --line: #dcd6c9; --mute: #6f6a60; --red: #d3392c; --blue: #213f99; --yellow: #f1bf2c; }
+:root { --bg: #f5f4f0; --fg: #16171b; --mute: #8b877e; --line: #e3e0d9; --chip: #ebe8e2; --chipH: #dfdbd3; --acc: #c8102e; --yel: #e8b21c; --blu: #1f3fa8; }
+:root[data-ui=dark] { --bg: #0b0c10; --fg: #e9e7e1; --mute: #77756f; --line: #202228; --chip: #16181d; --chipH: #22252c; --acc: #d9b26a; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; background: #0d0e13; color: var(--ink); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", system-ui, sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; }
-#stage { position: fixed; left: 0; top: 0; bottom: 0; right: 312px; touch-action: none; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font: 12.5px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", system-ui, sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; transition: background-color .6s, color .6s; }
+#stage { position: fixed; left: 0; top: 0; bottom: 0; right: 296px; touch-action: none; }
 #stage canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 #gl { cursor: none; }
 #ov { pointer-events: none; }
-#panel { position: fixed; top: 0; right: 0; bottom: 0; width: 312px; background: var(--paper); overflow-y: auto; padding: 20px 20px 28px; border-left: 1px solid #000; scrollbar-width: thin; }
-h1 { font-size: 30px; font-weight: 800; letter-spacing: .02em; display: flex; align-items: center; gap: 10px; }
-.marks { display: inline-flex; gap: 5px; align-items: center; }
-.marks i { display: block; width: 11px; height: 11px; }
-.tri { width: 0 !important; height: 0 !important; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 11px solid var(--yellow); }
-.sq { background: var(--blue); }
-.ci { background: var(--red); border-radius: 50%; }
-.sub { color: var(--mute); margin: 4px 0 14px; font-size: 12px; letter-spacing: .04em; }
-section { border-top: 2px solid var(--ink); padding: 11px 0 13px; }
-section h2 { font-size: 11px; font-weight: 700; letter-spacing: .14em; display: flex; justify-content: space-between; margin-bottom: 9px; }
-section h2 b { color: var(--red); font-weight: 700; }
-.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+#panel { position: fixed; top: 0; right: 0; bottom: 0; width: 296px; background: var(--bg); overflow-y: auto; padding: 30px 26px; border-left: 1px solid var(--line); scrollbar-width: none; transition: background-color .6s, border-color .6s; }
+#panel::-webkit-scrollbar { display: none; }
+h1 { font-size: 40px; font-weight: 200; line-height: 1; display: flex; align-items: flex-end; gap: 12px; }
+.marks { display: inline-flex; gap: 5px; align-items: center; margin-bottom: 6px; }
+.marks i { display: block; width: 8px; height: 8px; }
+.tri { width: 0 !important; height: 0 !important; border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 8px solid var(--yel); }
+.sq { background: var(--blu); }
+.ci { background: var(--acc); border-radius: 50%; }
+.sub { color: var(--mute); margin: 11px 0 22px; font-size: 9.5px; letter-spacing: .26em; text-transform: uppercase; }
+section { border-top: 1px solid var(--line); padding: 14px 0 16px; transition: border-color .6s; }
+section h2 { font-size: 11.5px; font-weight: 500; letter-spacing: .1em; display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 11px; }
+section h2 i { font: 500 9.5px ui-monospace, "SF Mono", Menlo, monospace; color: var(--mute); font-style: normal; letter-spacing: .04em; margin-right: 9px; }
+section h2 b { color: var(--mute); font-weight: 400; font-size: 10.5px; letter-spacing: .04em; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .grid.g3 { grid-template-columns: repeat(3, 1fr); }
 .grid.g2 { grid-template-columns: repeat(2, 1fr); }
-button, .btn { font: inherit; font-size: 12.5px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 6px 4px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; white-space: nowrap; }
-button:hover { border-color: var(--ink); }
-button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+button { font: inherit; font-size: 12px; color: var(--fg); background: var(--chip); border: 0; border-radius: 6px; padding: 7px 4px; cursor: pointer; transition: background-color .2s, color .2s; white-space: nowrap; }
+button:hover { background: var(--chipH); }
+button.on { background: var(--fg); color: var(--bg); }
+button:disabled { opacity: .35; cursor: default; }
 button.wide { width: 100%; }
-.row { display: grid; grid-template-columns: 62px 1fr 46px; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
-.row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--mute); font-size: 11.5px; }
+.row { display: grid; grid-template-columns: 52px 1fr 48px; align-items: center; gap: 10px; margin: 5px 0; font-size: 12px; }
+.row label { color: var(--mute); }
+.row output { text-align: right; font: 10.5px ui-monospace, "SF Mono", Menlo, monospace; color: var(--mute); }
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; }
-input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--ink); }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; background: var(--paper); border: 2px solid var(--ink); border-radius: 50%; }
-input[type=range]::-moz-range-track { height: 2px; background: var(--ink); }
-input[type=range]::-moz-range-thumb { width: 10px; height: 10px; background: var(--paper); border: 2px solid var(--ink); border-radius: 50%; }
-.toggle { display: flex; align-items: center; justify-content: space-between; margin: 7px 0 3px; font-size: 12.5px; cursor: pointer; user-select: none; }
-.toggle span.sw { width: 30px; height: 16px; border: 1.5px solid var(--ink); border-radius: 9px; position: relative; transition: background .2s; flex: none; }
-.toggle span.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); transition: transform .25s cubic-bezier(.5, 0, .2, 1), background .2s; }
-.toggle.on span.sw { background: var(--ink); }
-.toggle.on span.sw::after { transform: translateX(14px); background: var(--paper); }
-.sub-rows { padding-left: 2px; }
-.sub-rows.off { opacity: .35; pointer-events: none; }
-.swatches { display: flex; gap: 7px; margin: 9px 0 2px; align-items: center; font-size: 12px; color: var(--mute); }
-.swatches i { width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; outline: 1px solid rgba(0,0,0,.15); }
-.swatches i.on { border-color: var(--paper); outline: 2px solid var(--ink); }
-.hint { font-size: 11.5px; color: var(--mute); margin-top: 7px; min-height: 16px; }
-#status { font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; margin-top: 10px; line-height: 1.6; }
-kbd { font: 10.5px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; background: var(--card); }
-#err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; color: #fff; font-size: 15px; padding: 40px; text-align: center; }
+input[type=range]::-webkit-slider-runnable-track { height: 1px; background: color-mix(in srgb, var(--fg) 45%, transparent); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -5px; background: var(--bg); border: 1.5px solid var(--fg); border-radius: 50%; }
+input[type=range]::-moz-range-track { height: 1px; background: color-mix(in srgb, var(--fg) 45%, transparent); }
+input[type=range]::-moz-range-thumb { width: 9px; height: 9px; background: var(--bg); border: 1.5px solid var(--fg); border-radius: 50%; }
+.toggle { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 4px; font-size: 12px; cursor: pointer; user-select: none; }
+.toggle span.sw { width: 26px; height: 14px; border-radius: 8px; background: var(--chipH); position: relative; transition: background-color .25s; flex: none; }
+.toggle span.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .3s cubic-bezier(.5, 0, .2, 1); }
+.toggle.on span.sw { background: var(--fg); }
+.toggle.on span.sw::after { transform: translateX(12px); }
+.sub-rows { padding-left: 2px; transition: opacity .3s; }
+.sub-rows.off { opacity: .3; pointer-events: none; }
+.swatches { display: flex; gap: 9px; margin: 10px 0 4px; align-items: center; font-size: 12px; color: var(--mute); }
+.swatches i { width: 15px; height: 15px; border-radius: 50%; cursor: pointer; box-shadow: 0 0 0 1px var(--line); transition: box-shadow .2s; }
+.swatches i.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--fg); }
+.hint { font-size: 11px; color: var(--mute); margin-top: 9px; line-height: 1.65; }
+#status { font: 10px/1.7 ui-monospace, "SF Mono", Menlo, monospace; color: var(--mute); margin-top: 12px; }
+kbd { font: 9.5px ui-monospace, Menlo, monospace; padding: 0 4px; border-radius: 3px; background: var(--chip); color: var(--mute); }
+button kbd { background: transparent; color: inherit; opacity: .6; }
+#err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; color: #fff; background: #0b0c10; font-size: 15px; padding: 40px; text-align: center; }
 @media (max-width: 760px) {
   #stage { right: 0; bottom: 46vh; }
-  #panel { top: auto; height: 46vh; width: 100%; border-left: 0; border-top: 1px solid #000; }
+  #panel { top: auto; height: 46vh; width: 100%; border-left: 0; border-top: 1px solid var(--line); }
 }
 </style>
 </head>
@@ -61,34 +67,34 @@ kbd { font: 10.5px ui-monospace, Menlo, monospace; border: 1px solid var(--line)
 <div id="stage"><canvas id="gl"></canvas><canvas id="ov"></canvas></div>
 <aside id="panel">
   <h1>水 <span class="marks"><i class="tri"></i><i class="sq"></i><i class="ci"></i></span></h1>
-  <p class="sub">浅水方程 · 实时 · 交错网格</p>
+  <p class="sub">Shallow water · real time</p>
 
   <section>
-    <h2><span>01 · 地形</span><b id="domTxt"></b></h2>
+    <h2><span><i>01</i>地形</span><b id="domTxt"></b></h2>
     <div class="grid" id="presets"></div>
-    <div class="grid g2" style="margin-top:6px">
+    <div class="grid g2" style="margin-top:4px">
       <button id="regen" class="wide">重新生成</button>
       <button id="resBtn" class="wide">网格 768</button>
     </div>
   </section>
 
   <section>
-    <h2><span>02 · 工具</span><b id="toolKey"></b></h2>
+    <h2><span><i>02</i>工具</span><b id="toolKey"></b></h2>
     <div class="grid g3" id="tools"></div>
-    <div class="swatches" id="sw">染料 <i data-c="0" style="background:var(--red)" class="on"></i><i data-c="1" style="background:var(--yellow)"></i><i data-c="2" style="background:var(--blue)"></i><i data-c="3" style="background:#f6f3ec"></i></div>
+    <div class="swatches" id="sw">染料 <i data-c="0" style="background:#d4372c" class="on"></i><i data-c="1" style="background:#f0bc2c"></i><i data-c="2" style="background:#2443a6"></i><i data-c="3" style="background:#f6f3ec"></i></div>
     <div class="row"><label>笔刷</label><input type="range" id="brush" min="2" max="40" step="1"><output></output></div>
-    <div class="grid g2"><button id="clrBoats">清空船</button><button id="clrDye">清除染料</button></div>
+    <div class="grid g2" style="margin-top:4px"><button id="clrBoats">清空船</button><button id="clrDye">清除染料</button></div>
     <p class="hint" id="hint"></p>
   </section>
 
   <section>
-    <h2><span>03 · 相机</span><b>360°</b></h2>
+    <h2><span><i>03</i>相机</span><b>360°</b></h2>
     <div class="grid g3"><button id="vTop">俯视</button><button id="vTilt">斜看</button><button id="vOrbit">环绕</button></div>
     <p class="hint">⌥ 或右键拖动：转一圈、抬低镜头<br>Shift 拖动：平移 · 滚轮或捏合：远近<br>触控板左右滑、<kbd>Q</kbd> <kbd>E</kbd>、拖左下角罗盘也能转</p>
   </section>
 
   <section>
-    <h2><span>04 · 外力</span></h2>
+    <h2><span><i>04</i>外力</span></h2>
     <div class="toggle" data-k="wave">造浪机（左边）<span class="sw"></span></div>
     <div class="sub-rows" id="waveRows">
       <div class="row"><label>波高</label><input type="range" id="waveA" min="0.05" max="1.5" step="0.05"><output></output></div>
@@ -103,23 +109,23 @@ kbd { font: 10.5px ui-monospace, Menlo, monospace; border: 1px solid var(--line)
   </section>
 
   <section>
-    <h2><span>05 · 水</span></h2>
+    <h2><span><i>05</i>水</span></h2>
     <div class="row"><label>水深</label><input type="range" id="depth" min="1" max="30" step="0.5"><output></output></div>
     <div class="row"><label>阻尼</label><input type="range" id="visc" min="0" max="0.3" step="0.005"><output></output></div>
     <div class="row"><label>泡沫</label><input type="range" id="foam" min="0" max="4" step="0.1"><output></output></div>
-    <div class="row"><label>速度</label><input type="range" id="speed" min="1" max="10" step="1"><output></output></div>
+    <div class="row"><label>速度</label><input type="range" id="speed" min="1" max="30" step="1"><output></output></div>
     <div class="row"><label>波纹</label><input type="range" id="gain" min="1" max="40" step="1"><output></output></div>
   </section>
 
   <section>
-    <h2><span>06 · 显示</span></h2>
-    <div class="grid" id="modes"></div>
-    <div class="grid g2" style="margin-top:6px" id="themes"></div>
+    <h2><span><i>06</i>样式</span></h2>
+    <div class="grid g3" id="themes"></div>
+    <div class="grid" style="margin-top:4px" id="modes"></div>
   </section>
 
   <section>
     <div class="grid g2"><button id="pause">暂停 <kbd>空格</kbd></button><button id="reset">水面复位 <kbd>R</kbd></button></div>
-    <button id="zip" class="wide" style="margin-top:6px">下载整个项目（.zip）</button>
+    <button id="zip" class="wide" style="margin-top:4px">下载整个项目（.zip）</button>
     <div id="status"></div>
   </section>
 </aside>
@@ -151,7 +157,7 @@ if (!gl.getExtension('EXT_color_buffer_float')) fatal('这个浏览器不支持�
 
 // ---------- settings ----------
 const P = { depth: 8, visc: 0.01, foam: 1, speed: 3, gain: 12, brush: 10, waveA: 0.5, waveT: 7, rainN: 10,
-  wave: false, rain: false, boats: true, open: true, mode: 0, theme: 0, tool: 0, dye: 0, paused: false };
+  wave: false, rain: false, boats: true, open: true, mode: 0, theme: 2, tool: 0, dye: 0, paused: false };
 const DT = 1 / 60, G = 9.81;
 const SIM = { mouseSpeed: 14, mousePush: 0.22, mouseFoam: 0.1, dropH: 2.5, boatPush: 0.04, boatFoam: 0.02, foamDecay: 0.9992, foamGen: 0.004, dyeFade: 0.99985 };
 const DYES = [[0.83, 0.22, 0.17], [0.95, 0.75, 0.17], [0.13, 0.25, 0.60], [0.97, 0.95, 0.92]];
@@ -216,7 +222,7 @@ void main() {
   o = vec4(s.r, un, vn, min(fn, 2.0)); }`;
 // (B) height from the flux divergence; drops; the wave maker's relaxation zone along the west edge
 const HGT = n => HEAD(n) + `
-uniform float uDepth, uT; uniform vec4 uDrop[16]; uniform vec4 uWave;    // wave: amplitude (m), omega, k (per cell), zone width (cells)
+uniform float uDepth, uT, uWr; uniform vec4 uDrop[16]; uniform vec4 uWave;    // wave: amplitude (m), omega, k (per cell), zone width (cells)
 void main() {
   ivec2 c = ivec2(gl_FragCoord.xy); vec4 s = T(c);
   if (sea(c) < 0.5) { o = vec4(0.0); return; }
@@ -227,11 +233,11 @@ void main() {
   float eta = s.r - uK * (fxR - fxL + fyT - fyB);
   for (int k = 0; k < 16; k++) { vec4 q = uDrop[k]; if (q.z <= 0.0) continue; vec2 d = (vec2(c) + 0.5 - q.xy) / q.z; eta += q.w * exp(-dot(d, d)); }
   if (uWave.x > 0.0 && float(c.x) < uWave.w) { float x = float(c.x) + 0.5, w = 1.0 - x / uWave.w;
-    eta = mix(eta, uWave.x * sin(uWave.y * uT - uWave.z * x), 0.2 * w * w); }
+    eta = mix(eta, uWave.x * sin(uWave.y * uT - uWave.z * x), uWr * w * w); }
   o = vec4(eta, s.g, s.b, s.a); }`;
 // (C) velocity down the slope of the surface plus the hulls' pressure; open edges absorb
 const VEL = n => HEAD(n) + `
-uniform float uG, uDepth, uT, uSpW; uniform vec4 uOpen, uWave; uniform vec4 uBP[12]; uniform vec4 uBD[12];
+uniform float uG, uDepth, uT, uSpW, uWr, uSpK; uniform vec4 uOpen, uWave; uniform vec4 uBP[12]; uniform vec4 uBD[12];
 float hull(vec2 x) { float p = 0.0;                                            // hull pressure, as metres of water pushed down
   for (int k = 0; k < 12; k++) { vec4 b = uBP[k]; if (b.w == 0.0) continue; vec2 d = x - b.xy; if (dot(d, d) > 9.0 * b.z * b.z) continue; vec2 dr = uBD[k].xy;
     float a = dot(d, dr) / b.z, q = dot(d, vec2(-dr.y, dr.x)) / uBD[k].z; p += b.w * exp(-(a * a + q * q)); }
@@ -243,13 +249,13 @@ void main() {
   float u = sea(c + ivec2(1, 0)) < 0.5 ? 0.0 : s.g - uG * uK * (T(c + ivec2(1, 0)).r + hull(pc + vec2(1, 0)) - e0);
   float v = sea(c + ivec2(0, 1)) < 0.5 ? 0.0 : s.b - uG * uK * (T(c + ivec2(0, 1)).r + hull(pc + vec2(0, 1)) - e0);
   if (uWave.x > 0.0 && float(c.x) < uWave.w) { float x = float(c.x) + 1.0, w = 1.0 - x / uWave.w;    // the wave maker also sets the water moving with its wave
-    u = mix(u, uWave.x * sin(uWave.y * uT - uWave.z * x) * sqrt(uG / uDepth), 0.2 * max(w, 0.0) * max(w, 0.0)); }
+    u = mix(u, uWave.x * sin(uWave.y * uT - uWave.z * x) * sqrt(uG / uDepth), uWr * max(w, 0.0) * max(w, 0.0)); }
   u = clamp(u, -25.0, 25.0); v = clamp(v, -25.0, 25.0);
   vec2 cc = vec2(c), far = vec2(N - 1) - cc; float sp = 1.0;
-  if (uOpen.x > 0.5) sp *= mix(0.95, 1.0, smoothstep(0.0, uSpW, cc.x));
-  if (uOpen.y > 0.5) sp *= mix(0.95, 1.0, smoothstep(0.0, uSpW, far.x));
-  if (uOpen.z > 0.5) sp *= mix(0.95, 1.0, smoothstep(0.0, uSpW, cc.y));
-  if (uOpen.w > 0.5) sp *= mix(0.95, 1.0, smoothstep(0.0, uSpW, far.y));
+  if (uOpen.x > 0.5) sp *= mix(uSpK, 1.0, smoothstep(0.0, uSpW, cc.x));
+  if (uOpen.y > 0.5) sp *= mix(uSpK, 1.0, smoothstep(0.0, uSpW, far.x));
+  if (uOpen.z > 0.5) sp *= mix(uSpK, 1.0, smoothstep(0.0, uSpW, cc.y));
+  if (uOpen.w > 0.5) sp *= mix(uSpK, 1.0, smoothstep(0.0, uSpW, far.y));
   o = vec4(clamp(s.r * sp, -6.0, 6.0), u * sp, v * sp, s.a); }`;
 // (D1) dye carried along the flow (uDir +1) or back against it (uDir -1); bilinear by hand, sea cells only, so no dye is lost into the quays
 const DYE_A = n => HEAD(n) + `
@@ -277,18 +283,37 @@ void main() {
   d = max(d, 0.0); o = d * (1.6 / max(d.a, 1.6)); }`;                          // rgb premultiplied by the amount (a), at most 1.6
 
 // ---------- scene shaders: the model on the table ----------
+// A look is a set of colours (uC, by the indices below) and switches (uF: 0 waterlines, 1 isolines, 2 wave shading, 3 marble, 4 metal edges, 5 glowing lines, 6 contour ink, 7 shadow).
+// The land is a contour model: it rises one layer every uSpace cells inland (from the signed distance to the coast, uSD), each layer edge drawn as a contour line.
+// The water is zoned by distance from the shore, with waterlines parallel to the coast (as on old charts), and carries isolines of its own surface height, so waves and wakes draw themselves.
 const SCN = n => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-uniform sampler2D uS, uM, uD; uniform mat4 uVP; uniform vec3 uEye; uniform float uZ, uTop, uBot, uGain, uDX, uT; uniform int uMode, uTheme;
+uniform sampler2D uS, uM, uD, uSD; uniform mat4 uVP; uniform vec3 uEye; uniform float uZ, uTop, uBot, uGain, uDX, uT, uSpace, uLayerH, uLayers, uWSp, uWB, uIso; uniform int uMode;
+uniform vec3 uC[22]; uniform float uF[8];
 const int N = ${n};
-const vec3 LD = vec3(-0.55, 0.62, 0.56), LNI = vec3(-0.25, 0.85, 0.5);
+const int LANDA = 0, LANDB = 1, SLOPE = 2, LINE = 3, WALL = 4, WSH = 5, WDP = 6, WLN = 7, ISOP = 8, ISON = 9, FOAM = 10, GLINT = 11, SKY = 12, COLT = 13, COLD = 14, PLINTH = 15, RIM = 16, SHADOW = 17, MNEG = 18, MMID = 19, MPOS = 20, INK = 21;
 vec4 Tc(ivec2 q) { return texelFetch(uS, clamp(q, ivec2(0), ivec2(N - 1)), 0); }
 float mk(vec2 g) { return texture(uM, g / float(N)).r; }
 float mc(ivec2 q) { return (q.x < 0 || q.y < 0 || q.x >= N || q.y >= N) ? 0.0 : texelFetch(uM, q, 0).r; }
-vec3 landCol() { return uTheme == 1 ? vec3(.06, .045, .09) : vec3(.91, .885, .835); }
-vec3 lightDir() { return normalize(uTheme == 1 ? LNI : LD); }
-vec3 sideCol(vec2 n) { vec3 c = landCol(); float lit = max(dot(n, normalize(lightDir().xy)), 0.0);
-  return uTheme == 1 ? mix(c, vec3(.30, .14, .30), 0.35 * lit + 0.15) : c * (0.66 + 0.30 * lit); }
+float sd(vec2 g) { return texture(uSD, g / float(N)).r; }                    // signed distance to the coast in cells: + inland, - at sea
+float terr(float s) { return uTop + uLayerH * clamp(floor(max(s, 0.0) / uSpace), 0.0, uLayers - 1.0); }
+vec3 lightDir() { return normalize(vec3(-0.55, 0.62, 0.56)); }
+float aline(float x, float f, float w) { return 1.0 - smoothstep(w * 0.5, w * 0.5 + 1.0, abs(x) / max(f, 1e-5)); }   // a line w px wide where x crosses 0; f = fwidth of x, taken outside any branch
+float shadowAt(vec2 g, float z) {                                              // walk toward the light: anything standing higher than the ray shades this point
+  vec3 L = lightDir(); vec2 lh = normalize(L.xy); float te = L.z / length(L.xy), H = uTop + uLayerH * (uLayers - 1.0), sh = 0.0;
+  if (z >= H) return 0.0;
+  for (int k = 1; k <= 8; k++) { float t = float(k) / 8.0 * (H - z) / te, s = sd(g + lh * t); if (s > 0.0 && terr(s) > z + t * te) sh += 1.0 - float(k) / 10.0; }
+  return min(sh / 2.0, 1.0); }
+vec3 sideCol(vec2 n) { return uC[WALL] * (0.72 + 0.32 * max(dot(n, normalize(lightDir().xy)), 0.0)); }
+float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += a * vnoise(p); p *= 2.03; a *= 0.5; } return s; }
+vec3 marble(vec2 g, vec3 c) { vec2 p = g / float(N) * 7.0; float t = p.x * 0.8 + p.y * 0.5 + fbm(p * 1.4) * 3.0;
+  float vein = 1.0 - smoothstep(0.0, 0.05, abs(sin(t * 3.14159))), fine = 1.0 - smoothstep(0.0, 0.03, abs(sin((p.x * 2.3 - p.y * 1.7 + fbm(p * 3.1) * 2.0) * 3.14159)));
+  return c * (0.975 + 0.035 * fbm(p * 0.7)) - vec3(0.09, 0.09, 0.08) * (vein * (0.25 + 0.6 * fbm(p * 2.2)) + fine * 0.16); }
+vec3 metal(vec3 n, vec3 V) { vec3 L = lightDir(); float k = 0.5 + 0.5 * dot(normalize(n.xy + vec2(1e-4)), normalize(L.xy)), sp = pow(max(dot(reflect(-V, n), L), 0.0), 28.0);
+  return uC[RIM] * (0.42 + 0.8 * k) + vec3(1.0, 0.95, 0.82) * sp * 0.7; }    // polished gold: bright where it turns to the light
 `;
 const WATER_VS = n => SCN(n) + `
 out vec3 vW;
@@ -306,123 +331,214 @@ vec4 Dc(ivec2 q) { return texelFetch(uD, clamp(q, ivec2(0), ivec2(N - 1)), 0); }
 vec4 dAt(vec2 g) { vec2 f = g - 0.5; ivec2 i = ivec2(floor(f)); vec2 t = fract(f);
   return mix(mix(Dc(i), Dc(i + ivec2(1, 0)), t.x), mix(Dc(i + ivec2(0, 1)), Dc(i + ivec2(1, 1)), t.x), t.y); }
 vec3 div3(float x, vec3 a, vec3 m, vec3 b) { x = clamp(x, -1.0, 1.0); return x < 0.0 ? mix(m, a, -x) : mix(m, b, x); }
-vec3 seq(float t) { t = clamp(t, 0.0, 1.0);                                    // ink -> blue -> paper -> yellow -> red
-  vec3 a = vec3(.07, .07, .09), b = vec3(.13, .25, .60), c = vec3(.93, .91, .86), d = vec3(.95, .75, .17), e = vec3(.83, .22, .17);
-  return t < .25 ? mix(a, b, t / .25) : t < .5 ? mix(b, c, (t - .25) / .25) : t < .75 ? mix(c, d, (t - .5) / .25) : mix(d, e, (t - .75) / .25); }
+vec3 seq3(float t, vec3 a, vec3 m, vec3 b) { t = clamp(t, 0.0, 1.0); return t < 0.5 ? mix(a, m, t * 2.0) : mix(m, b, t * 2.0 - 1.0); }
 void main() {
   vec2 g = vW.xy; float m = mk(g); if (m < 0.5) discard;
-  bool night = uTheme == 1;
   vec4 s = sAt(g); float h = s.r;
   float e = max(max(fwidth(g.x), fwidth(g.y)), 1.0);                          // sample spacing: at least a cell, more where a pixel covers more
   float hx = (hAt(g + vec2(e, 0)) - hAt(g - vec2(e, 0))) / (2.0 * e * uDX);
   float hy = (hAt(g + vec2(0, e)) - hAt(g - vec2(0, e))) / (2.0 * e * uDX);
-  vec4 d = dAt(g); float da = 1.0 - exp(-3.0 * max(d.a, 0.0)); vec3 dc = d.a > 1e-3 ? d.rgb / d.a : vec3(0.0);   // even thin dye shows
-  vec3 col;
-  if (uMode == 1) col = div3(h / 0.6, vec3(.13, .25, .60), vec3(.93, .91, .86), vec3(.83, .22, .17));
-  else if (uMode == 2) { ivec2 c = ivec2(g); vec2 v = vec2(0.5 * (Tc(c).g + Tc(c - ivec2(1, 0)).g), 0.5 * (Tc(c).b + Tc(c - ivec2(0, 1)).b)); col = seq(sqrt(length(v) / 6.0)); }
-  else if (uMode == 3) { ivec2 c = ivec2(g); float w = ((Tc(c + ivec2(1, 0)).b - Tc(c).b) - (Tc(c + ivec2(0, 1)).g - Tc(c).g)) / uDX;   // curl at the cell corner, 1/s
-    col = div3(w / 0.12, vec3(.13, .25, .60), vec3(.07, .07, .09), vec3(.83, .22, .17)); }
+  vec3 V = normalize(uEye - vW), L = lightDir(), nrm = normalize(vec3(-hx * uGain, -hy * uGain, 1.0));
+  vec4 d = dAt(g); float da = 1.0 - exp(-3.0 * max(d.a, 0.0)); vec3 dc = d.a > 1e-3 ? d.rgb / d.a : vec3(0.0);
+  float kf = max(-sd(g), 0.0) / uWSp, fk = fwidth(kf), lk = floor(kf + 0.5);  // distance from the shore, in waterline spacings
+  float fi = h / uIso + 0.5, fd = fwidth(fi), li = floor(fi + 0.5);            // surface height, in isoline intervals (levels halfway between, so calm water shows none)
+  float fwm = max(fwidth(m), 1e-4);
+  vec3 col, mid = mix(uC[MMID], uC[WDP], 0.16);                              // the data views' calm colour, tinted toward the water so the coast still reads
+  if (uMode == 1) col = div3(h / 0.6, uC[MNEG], mid, uC[MPOS]);
+  else if (uMode == 2) { ivec2 c = ivec2(g); vec2 v = vec2(0.5 * (Tc(c).g + Tc(c - ivec2(1, 0)).g), 0.5 * (Tc(c).b + Tc(c - ivec2(0, 1)).b)); col = seq3(sqrt(length(v) / 6.0), mid, uC[MNEG], uC[MPOS]); }
+  else if (uMode == 3) { ivec2 c = ivec2(g); float w = ((Tc(c + ivec2(1, 0)).b - Tc(c).b) - (Tc(c + ivec2(0, 1)).g - Tc(c).g)) / uDX;
+    col = div3(w / 0.12, uC[MNEG], mid, uC[MPOS]); }
   else {
-    vec3 nrm = normalize(vec3(-hx * uGain, -hy * uGain, 1.0)), V = normalize(uEye - vW), L = lightDir();
-    vec3 base = night ? vec3(.15, .09, .31) : vec3(.10, .33, .66);
-    base = mix(base, dc * (night ? 0.8 : 0.95), da * 0.92);                     // dye colours the water itself, so the waves and glints still show on it
-    float dif = dot(nrm, L) - L.z;                                              // brighter where the surface turns to the light
-    col = base * (1.0 + 2.6 * dif) * (1.0 + clamp(h * 0.35, -0.25, 0.25));     // crests a touch lighter, troughs darker
-    col += pow(max(dot(nrm, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 150.0) * (night ? vec3(1.0, .5, .78) * 1.6 : vec3(1.0, .98, .92) * 1.3);   // glints on the wave slopes (not a sun glare on flat water)
-    col += clamp(length(nrm.xy) * 2.0, 0.0, 0.3) * (night ? vec3(.35, .12, .3) : vec3(.12, .2, .28));          // the sky in the tilted water
-    float fr = pow(1.0 - max(dot(nrm, V), 0.0), 5.0);                           // seen low, the water mirrors the sky
-    col = mix(col, night ? vec3(.30, .17, .44) : vec3(.62, .74, .88), fr * 0.85);
+    vec3 base = mix(uC[WSH], uC[WDP], clamp(floor(kf) / uWB, 0.0, 1.0));       // zones: one step at each waterline out from the shore
+    base = mix(base, dc, da * 0.9);                                             // dye colours the water itself, so the waves still show on it
+    float dif = dot(nrm, L) - L.z;
+    col = base * (1.0 + uF[2] * 2.6 * dif) * (1.0 + uF[2] * clamp(h * 0.35, -0.25, 0.25));
+    col += pow(max(dot(nrm, normalize(L + vec3(0, 0, 1))), 0.0), 150.0) * uC[GLINT] * uF[2];
+    col = mix(col, uC[SKY], pow(1.0 - max(dot(nrm, V), 0.0), 5.0) * 0.7);     // seen low, the water mirrors the sky
     float lap = (hAt(g + vec2(e, 0)) + hAt(g - vec2(e, 0)) + hAt(g + vec2(0, e)) + hAt(g - vec2(0, e)) - 4.0 * h) / (e * e);
-    col += clamp(-lap * uGain * 0.9, 0.0, 0.35) * (night ? vec3(.2, .9, 1.0) * .5 : vec3(.75, .95, 1.0));   // crests catch the light
-    vec2 lh = normalize(L.xy); float te = L.z / length(L.xy), sh = 0.0;          // the land's shadow: walk toward the light, under the height of the blocks
-    for (int k = 1; k <= 6; k++) { float t = float(k) / 6.0 * uTop / te; if (vW.z + t * te < uTop) sh += 1.0 - mk(g + lh * t); }
-    col *= 1.0 - (night ? 0.25 : 0.32) * min(sh / 3.0, 1.0);
-    col = mix(col, night ? vec3(.86, .98, 1.0) : vec3(.97, .99, 1.0), smoothstep(0.06, 0.5, s.a) * 0.8);   // foam
+    col += clamp(-lap * uGain * 0.9, 0.0, 0.3) * uC[GLINT] * 0.5 * uF[2];
+    col *= 1.0 - uF[7] * 0.5 * shadowAt(g, vW.z);
+    col = mix(col, uC[FOAM], smoothstep(0.06, 0.5, s.a) * 0.75);
+    float wl = (lk >= 1.0 && lk <= uWB) ? aline(kf - lk, fk, 1.0) * (1.0 - (lk - 1.0) / (uWB + 1.0)) : 0.0;   // waterlines, fading out to sea
+    col = mix(col, uC[WLN], wl * uF[0]);
   }
   if (uMode != 0) col = mix(col, dc, da * 0.7);
-  float fw = max(fwidth(m), 1e-4), shore = smoothstep(1.0, 2.2, (m - 0.5) / fw);   // an ink line where the water meets the quay
-  col = mix(night ? vec3(.55, .25, .5) : landCol() * 0.62, col, shore);
+  float iso = aline(fi - li, fd, mod(li, 4.0) < 0.5 ? 1.7 : 0.9) * (1.0 - smoothstep(0.2, 0.6, fd));   // a heavier line every fourth level; gone where they would crowd
+  vec3 ic = h > 0.0 ? uC[ISOP] : uC[ISON];
+  col = uF[5] > 0.5 ? col + ic * iso * uF[1] : mix(col, ic, iso * uF[1]);
+  col = mix(uC[LINE], col, mix(1.0, smoothstep(1.0, 2.2, (m - 0.5) / fwm), uF[6]));   // ink where the water meets the quay
   o = vec4(max(col, 0.0), 1.0); }`;
 const LAND_VS = n => SCN(n) + `
-out vec3 vW;
-void main() { int k = gl_VertexID; vW = vec3(float(k & 1) * float(N), float(k >> 1) * float(N), uTop); gl_Position = uVP * vec4(vW, 1.0); }`;
+out vec3 vW; flat out int vK;
+void main() { int k = gl_VertexID; vK = gl_InstanceID; vW = vec3(float(k & 1) * float(N), float(k >> 1) * float(N), uTop + uLayerH * float(vK)); gl_Position = uVP * vec4(vW, 1.0); }`;
 const LAND_FS = n => SCN(n) + `
-in vec3 vW; out vec4 o;
-void main() { float m = mk(vW.xy); if (m >= 0.56) discard;                     // a hair past the walls, so no gap shows at their top
-  vec3 c = landCol(); float fw = max(fwidth(m), 1e-4), edge = 1.0 - smoothstep(1.0, 2.2, (0.56 - m) / fw);
-  o = vec4(mix(c, uTheme == 1 ? vec3(.55, .25, .5) : c * 0.55, edge), 1.0); }`;
+in vec3 vW; flat in int vK; out vec4 o;
+void main() {                                                                  // layer k: a flat sheet wherever the land is k spacings inland (so its edge is a smooth contour)
+  vec2 g = vW.xy; float m = mk(g), s = sd(g), fs = max(fwidth(s), 1e-4), fwm = max(fwidth(m), 1e-4), lv = float(vK) * uSpace;
+  if (m >= 0.56 || (vK > 0 && s < lv - 0.08)) discard;                         // a hair past its wall, so no gap shows
+  vec3 top = mix(uC[LANDA], uC[LANDB], float(vK) / max(uLayers - 1.0, 1.0));   // each layer up a shade lighter
+  if (uF[3] > 0.5) top = marble(g, top);
+  float edge = vK > 0 ? 1.0 - smoothstep(1.0, 2.2, (s - lv) / fs) : 1.0 - smoothstep(1.0, 2.2, (0.56 - m) / fwm);   // the contour along the layer's edge
+  vec3 col = mix(top, uF[4] > 0.5 ? uC[RIM] : uC[LINE], edge * uF[6]);
+  col *= 1.0 - uF[7] * 0.45 * shadowAt(g, vW.z + 0.01);
+  o = vec4(col, 1.0); }`;
 const WALL_VS = n => SCN(n) + `
-layout(location = 0) in vec3 aW; layout(location = 1) in vec2 aNw;
-out vec3 vW; out vec2 vN;
-void main() { vW = vec3(aW.xy, mix(uBot, uTop, aW.z)); vN = aNw; gl_Position = uVP * vec4(vW, 1.0); }`;
+layout(location = 0) in vec3 aW; layout(location = 1) in vec2 aNw; layout(location = 2) in float aTop;
+out vec3 vW; out vec2 vN; out float vTop;
+void main() { vW = aW; vN = aNw; vTop = aTop; gl_Position = uVP * vec4(vW, 1.0); }`;
 const WALL_FS = n => SCN(n) + `
-in vec3 vW; in vec2 vN; out vec4 o;
-void main() { vec3 col = sideCol(normalize(vN));
-  float fz = max(fwidth(vW.z), 1e-4), edge = 1.0 - smoothstep(1.0, 2.2, (uTop - vW.z) / fz);
-  o = vec4(mix(col, uTheme == 1 ? vec3(.55, .25, .5) : landCol() * 0.45, edge * 0.8), 1.0); }`;
+in vec3 vW; in vec2 vN; in float vTop; out vec4 o;
+void main() { vec2 nn = normalize(vN); vec3 col = sideCol(nn); if (uF[3] > 0.5) col = marble(vW.xy + vec2(vW.z * 3.0), col);
+  float fz = max(fwidth(vW.z), 1e-4), edge = 1.0 - smoothstep(1.0, 2.2, (vTop - vW.z) / fz), band = uF[4] > 0.5 ? 1.0 - smoothstep(0.3, 0.55, vTop - vW.z) : 0.0;
+  vec3 rim = uF[4] > 0.5 ? metal(normalize(vec3(nn, 1.0)), normalize(uEye - vW)) : uC[LINE];   // a polished chamfer along every top edge, or an ink line
+  o = vec4(mix(col, rim, max(edge * uF[6], band)), 1.0); }`;
 const SKIRT_VS = n => SCN(n) + `
 out vec3 vW; out vec2 vN;
-void main() {                                                                  // the tray's four sides, one per instance, cut through water and land
+void main() {                                                                  // the tray's four sides, one per instance, cut through the water and the layers of land
   int k = gl_VertexID, s = k >> 1, e = gl_InstanceID; vec2 p, nn; ivec2 c0, c1;
   if (e == 0) { p = vec2(float(s), 0.0); nn = vec2(0.0, -1.0); c0 = ivec2(s - 1, 0); c1 = ivec2(s, 0); }
   else if (e == 1) { p = vec2(float(N), float(s)); nn = vec2(1.0, 0.0); c0 = ivec2(N - 1, s - 1); c1 = ivec2(N - 1, s); }
   else if (e == 2) { p = vec2(float(N - s), float(N)); nn = vec2(0.0, 1.0); c0 = ivec2(N - s, N - 1); c1 = ivec2(N - s - 1, N - 1); }
   else { p = vec2(0.0, float(N - s)); nn = vec2(-1.0, 0.0); c0 = ivec2(0, N - s); c1 = ivec2(0, N - s - 1); }
   float s0 = mc(c0), s1 = mc(c1), w = s0 + s1;
-  float z = w >= 1.0 ? (s0 * Tc(c0).r + s1 * Tc(c1).r) / w * uZ : uTop;
+  float z = w >= 1.0 ? (s0 * Tc(c0).r + s1 * Tc(c1).r) / w * uZ : terr(sd(p));
   vW = vec3(p, (k & 1) == 1 ? z : uBot); vN = nn; gl_Position = uVP * vec4(vW, 1.0); }`;
 const SKIRT_FS = n => SCN(n) + `
 in vec3 vW; in vec2 vN; out vec4 o;
-void main() { bool night = uTheme == 1; float lit = max(dot(vN, normalize(lightDir().xy)), 0.0), m = mk(vW.xy - vN * 0.5); vec3 col;
-  if (vW.z < uBot * 0.7) col = (night ? vec3(.10, .07, .15) : vec3(.17, .17, .19)) * (0.8 + 0.4 * lit);   // the plinth
-  else if (m >= 0.5) { float t = clamp(vW.z / (uBot * 0.7), 0.0, 1.0);                                       // the water column, darker with depth
-    col = mix(night ? vec3(.24, .15, .46) : vec3(.17, .44, .80), night ? vec3(.08, .05, .17) : vec3(.05, .16, .38), pow(t, 0.8)) * (0.82 + 0.18 * lit); }
-  else col = sideCol(vN);
+void main() { float lit = max(dot(vN, normalize(lightDir().xy)), 0.0), m = mk(vW.xy - vN * 0.5), fz = max(fwidth(vW.z), 1e-4), lz = (vW.z - uTop) / uLayerH, fl = fwidth(lz); vec3 col;
+  float seam = 1.0 - smoothstep(0.6, 1.8, abs(vW.z - uBot * 0.7) / fz);
+  if (vW.z < uBot * 0.7) col = mix(uC[PLINTH] * (0.85 + 0.3 * lit), uF[4] > 0.5 ? uC[RIM] : uC[PLINTH] * 1.8 + 0.05, seam * 0.9);   // the plinth, with a fine rim at its top
+  else if (m >= 0.5) { float t = clamp(vW.z / (uBot * 0.7), 0.0, 1.0); col = mix(uC[COLT], uC[COLD], pow(t, 0.8)) * (0.85 + 0.15 * lit); }   // the water, darker with depth
+  else { col = sideCol(vN); if (uF[3] > 0.5) col = marble(vec2(dot(vW.xy, abs(vN.yx)), vW.z * 4.0), col);
+    col = mix(col, uF[4] > 0.5 ? uC[RIM] : uC[LINE], (vW.z > uTop - 0.5 ? aline(lz - floor(lz + 0.5), fl, 1.0) : 0.0) * uF[6] * 0.8); }   // the layers, cut through
   o = vec4(col, 1.0); }`;
 const BOAT_VS = n => SCN(n) + `
 layout(location = 0) in vec3 aP; layout(location = 1) in vec3 aN; layout(location = 2) in vec3 aO; layout(location = 3) in float aC;
-uniform vec4 uB; uniform float uOut;                                           // uB: x, y (cells), heading, length (cells)
+uniform vec4 uB; uniform float uOut, uRing, uDraft;                            // uB: x, y (cells), heading, drawn length (cells); uRing: where the water round it is read
 out vec3 vN; flat out int vC;
-float etaAt(vec2 g) { ivec2 c = ivec2(floor(g)); return mc(c) > 0.5 ? Tc(c).r : 0.0; }
-void main() {                                                                  // the boat rides the surface: up and down with it, tilted by its slope
-  float c = cos(uB.z), s = sin(uB.z); vec3 p = aP * uB.w + aO * uOut;
-  vec2 r = vec2(c * p.x - s * p.y, s * p.x + c * p.y), g = uB.xy; float l = max(uB.w * 0.35, 1.0);
-  vec2 gr = clamp(vec2(etaAt(g + vec2(l, 0)) - etaAt(g - vec2(l, 0)), etaAt(g + vec2(0, l)) - etaAt(g - vec2(0, l))) / (2.0 * l) * uZ, -0.3, 0.3);
-  vec3 w = vec3(g + r, etaAt(g) * uZ + p.z + dot(r, gr));
+float etaB(vec2 g) { vec2 f = g - 0.5; ivec2 i = ivec2(floor(f)); vec2 t = fract(f); float e = 0.0, w = 0.0;
+  for (int k = 0; k < 4; k++) { ivec2 q = i + ivec2(k & 1, k >> 1); float a = ((k & 1) == 1 ? t.x : 1.0 - t.x) * ((k >> 1) == 1 ? t.y : 1.0 - t.y) * mc(q); e += a * Tc(q).r; w += a; }
+  return w > 1e-4 ? e / w : 0.0; }
+void main() {                                                                  // the boat rides the water round it (a ring of 8 samples), not its own hollow, so it no longer nods
+  float c = cos(uB.z), s = sin(uB.z); vec3 p = aP * uB.w + aO * uOut; if (aP.z < 0.0) p.z = -uDraft + aO.z * uOut;
+  vec2 r = vec2(c * p.x - s * p.y, s * p.x + c * p.y), g = uB.xy, gr = vec2(0.0); float hv = 0.0;
+  for (int k = 0; k < 8; k++) { float a = float(k) * 0.7853982; vec2 dd = vec2(cos(a), sin(a)); float e = etaB(g + dd * uRing); hv += e; gr += dd * e; }
+  hv /= 8.0; gr = clamp(gr / (4.0 * uRing) * uZ * 0.5, -0.1, 0.1);
+  vec3 w = vec3(g + r, hv * uZ + p.z + dot(r, gr));
   vN = vec3(c * aN.x - s * aN.y, s * aN.x + c * aN.y, aN.z); vC = int(aC + 0.5); gl_Position = uVP * vec4(w, 1.0); }`;
 const BOAT_FS = n => SCN(n) + `
 in vec3 vN; flat in int vC; out vec4 o; uniform vec3 uCol[3]; uniform float uInk;
-void main() { if (uInk > 0.5) { o = vec4(.08, .08, .09, 1.0); return; }
+void main() { if (uInk > 0.5) { o = vec4(uC[INK], 1.0); return; }
   vec3 nn = normalize(vN), L = lightDir(); float k = nn.z > 0.5 ? 1.0 : 0.74 + 0.26 * max(dot(nn.xy, normalize(L.xy)), 0.0);
-  o = vec4(uCol[vC] * k * (uTheme == 1 ? 0.78 : 1.0), 1.0); }`;
+  o = vec4(uCol[vC] * k, 1.0); }`;
+const BACK_FS = `#version 300 es
+precision highp float; uniform vec3 uT0, uT1; uniform vec2 uR; out vec4 o;
+void main() { vec2 uv = gl_FragCoord.xy / uR; vec3 c = mix(uT1, uT0, smoothstep(0.0, 1.0, uv.y));            // the studio backdrop: a soft gradient, darker at the corners
+  float v = length((uv - vec2(0.5, 0.56)) * vec2(uR.x / uR.y, 1.0)); o = vec4(c * (1.0 - 0.2 * smoothstep(0.3, 1.2, v)), 1.0); }`;
+const SHADE_VS = n => SCN(n) + `
+out vec3 vW;
+void main() { int k = gl_VertexID; float a = -1.5 * float(N), b = 2.5 * float(N); vW = vec3((k & 1) == 1 ? b : a, k >= 2 ? b : a, uBot - 0.02); gl_Position = uVP * vec4(vW, 1.0); }`;
+const SHADE_FS = n => SCN(n) + `
+in vec3 vW; out vec4 o;
+float box(vec2 p, vec2 c, float h) { vec2 d = abs(p - c) - vec2(h); return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+void main() { float n = float(N), h = n * 0.5; vec2 lh = normalize(lightDir().xy);                  // the model's soft shadow on the table, and a tight one where it stands
+  float a = 0.5 * exp(-max(box(vW.xy, vec2(h) - lh * n * 0.04, h), 0.0) / (n * 0.07)) + 0.5 * exp(-max(box(vW.xy, vec2(h), h), 0.0) / (n * 0.012));
+  o = vec4(uC[SHADOW], a * uF[7]); }`;
+
+// ---------- looks ----------
+const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const LK = ['landA', 'landB', 'slope', 'line', 'wall', 'wShallow', 'wDeep', 'wLine', 'isoPos', 'isoNeg', 'foam', 'glint', 'sky', 'colTop', 'colDeep', 'plinth', 'rim', 'shadow', 'mNeg', 'mMid', 'mPos', 'ink'];
+const LOOKS = [
+  { name: '海图', ui: 'light', bg: ['#efede8', '#d9d5cd'],                       // a modern chart: paper layers, ink contours, pale blue shallows, white open water, blue isolines
+    c: { landA: '#ece8df', landB: '#fbfaf7', slope: '#c9c2b4', line: '#2a2a2e', wall: '#e4dfd5', wShallow: '#a8c2ea', wDeep: '#f4f6f9', wLine: '#2c55c9', isoPos: '#1d3ea6', isoNeg: '#1d3ea6',
+      foam: '#9db6e6', glint: '#ffffff', sky: '#f6f7f9', colTop: '#9fb9e6', colDeep: '#2b4aa6', plinth: '#1a1a1d', rim: '#b8913f', shadow: '#2a251e', mNeg: '#1f3fa8', mMid: '#f4f3ef', mPos: '#c8102e', ink: '#16171b' },
+    f: [0.4, 0.75, 0.35, 0, 0, 0, 0.6, 0.5] },
+  { name: '夜航', ui: 'dark', bg: ['#10131c', '#05060a'],                        // night: graphite layers with gold edges, ink-black water, glowing isolines (cyan crests, magenta troughs)
+    c: { landA: '#191b22', landB: '#272a34', slope: '#0e0f13', line: '#caa45c', wall: '#15171d', wShallow: '#16285f', wDeep: '#05070e', wLine: '#3b5fe0', isoPos: '#55e6ff', isoNeg: '#ff5fd2',
+      foam: '#a9dcff', glint: '#cdefff', sky: '#1b2445', colTop: '#1c2f7a', colDeep: '#03050c', plinth: '#000000', rim: '#caa45c', shadow: '#000000', mNeg: '#ff5fd2', mMid: '#08090d', mPos: '#55e6ff', ink: '#e9e4d6' },
+    f: [0.32, 0.9, 0.55, 0, 1, 1, 0.9, 0.75] },
+  { name: '白瓷', ui: 'light', bg: ['#f6f3ed', '#e1dcd1'],                       // porcelain: marble layers, polished gold edges, sapphire water, gold isolines
+    c: { landA: '#efece5', landB: '#faf9f6', slope: '#d6be86', line: '#b18a3a', wall: '#ebe7df', wShallow: '#2f58d6', wDeep: '#0b1c66', wLine: '#efe0b4', isoPos: '#f2d690', isoNeg: '#f2d690',
+      foam: '#ffffff', glint: '#ffffff', sky: '#9db4ec', colTop: '#2b50c8', colDeep: '#06124a', plinth: '#151517', rim: '#c9a14a', shadow: '#2b2418', mNeg: '#0f2a8a', mMid: '#f7f5f0', mPos: '#c9a14a', ink: '#151517' },
+    f: [0.3, 0.7, 0.9, 1, 1, 0, 0.95, 0.45] },
+].map(l => ({ ...l, bg0: new Float32Array(hx(l.bg[0])), bg1: new Float32Array(hx(l.bg[1])), C: new Float32Array(LK.flatMap(k => hx(l.c[k]))), F: new Float32Array(l.f) }));
+const look = () => LOOKS[P.theme];
+function applyLook(i) { P.theme = i; document.documentElement.dataset.ui = LOOKS[i].ui; }
+// terraces and zones, in cells (so every grid size looks the same)
+const TER = { layers: 6, space: () => Math.max(6, S.n * 0.02), layerH: () => landTop() * 0.5, wsp: () => Math.max(5, S.n * 0.014), wb: 5,
+  maxH: () => landTop() + TER.layerH() * (TER.layers - 1) };
+function terrCPU(x, y) { const n = S.n, i = Math.floor(x), j = Math.floor(y); if (i < 0 || j < 0 || i >= n || j >= n) return -1; const s = S.sd[j * n + i];
+  return s <= 0 ? -1 : landTop() + TER.layerH() * Math.min(TER.layers - 1, Math.floor(s / TER.space())); }
 
 // ---------- simulation objects (rebuilt when the grid changes) ----------
 let S = null;
-const PROGS = ['adv', 'hgt', 'vel', 'dyeA', 'dyeC', 'water', 'land', 'wall', 'skirt', 'boat'];
+const PROGS = ['adv', 'hgt', 'vel', 'dyeA', 'dyeC', 'water', 'land', 'wall', 'skirt', 'boat', 'back', 'shade'];
 function build(n) {
-  if (S) { [...S.st, ...S.dyeT, S.maskT].forEach(t => gl.deleteTexture(t)); [...S.fb, ...S.dfb].forEach(f => gl.deleteFramebuffer(f)); for (const k of PROGS) gl.deleteProgram(S[k].p); }
+  if (S) { [...S.st, ...S.dyeT, S.maskT, S.sdT].forEach(t => gl.deleteTexture(t)); [...S.fb, ...S.dfb].forEach(f => gl.deleteFramebuffer(f)); for (const k of PROGS) gl.deleteProgram(S[k].p); }
   const z = new Float32Array(n * n * 4);
   const st = [0, 1].map(() => tex(n, n, gl.RGBA32F, gl.RGBA, gl.FLOAT, z, gl.NEAREST));
   const dye = [0, 1, 2, 3].map(() => tex(n, n, gl.RGBA32F, gl.RGBA, gl.FLOAT, z, gl.NEAREST));   // [0] [1] in turn, [2] forward, [3] back
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  const mask = new Uint8Array(n * n), maskT = tex(n, n, gl.R8, gl.RED, gl.UNSIGNED_BYTE, mask, gl.LINEAR);
-  S = { n, st, fb: st.map(fbo), dyeT: dye, dfb: dye.map(fbo), mask, maskT, cur: 0, dcur: 0,
+  const mask = new Uint8Array(n * n), maskT = tex(n, n, gl.R8, gl.RED, gl.UNSIGNED_BYTE, mask, gl.LINEAR), sd = new Float32Array(n * n), sdT = tex(n, n, gl.R16F, gl.RED, gl.FLOAT, sd, gl.LINEAR);
+  S = { n, st, fb: st.map(fbo), dyeT: dye, dfb: dye.map(fbo), mask, maskT, sd, sdT, cur: 0, dcur: 0,
     adv: prog(ADV(n)), hgt: prog(HGT(n)), vel: prog(VEL(n)), dyeA: prog(DYE_A(n)), dyeC: prog(DYE_C(n)),
-    water: prog(WATER_FS(n), WATER_VS(n)), land: prog(LAND_FS(n), LAND_VS(n)), wall: prog(WALL_FS(n), WALL_VS(n)), skirt: prog(SKIRT_FS(n), SKIRT_VS(n)), boat: prog(BOAT_FS(n), BOAT_VS(n)) };
+    water: prog(WATER_FS(n), WATER_VS(n)), land: prog(LAND_FS(n), LAND_VS(n)), wall: prog(WALL_FS(n), WALL_VS(n)), skirt: prog(SKIRT_FS(n), SKIRT_VS(n)), boat: prog(BOAT_FS(n), BOAT_VS(n)),
+    back: prog(BACK_FS), shade: prog(SHADE_FS(n), SHADE_VS(n)) };
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+// signed distance to the coast (exact Euclidean, Felzenszwalb & Huttenlocher): drives the terraces, the water zones and the waterlines
+const SDF = { dirty: true, last: 0 }, INF = 1e20;
+function edt1(f, n, d, v, z) { let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+  for (let q = 1; q < n; q++) { let p = v[k], s = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p);
+    while (s <= z[k]) { k--; p = v[k]; s = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p); }
+    k++; v[k] = q; z[k] = s; z[k + 1] = INF; }
+  k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const p = v[k]; d[q] = (q - p) * (q - p) + f[p]; } }
+function edt(feat, n, outside) { const m = n + 2, f = new Float64Array(m * m);                      // distance from each cell to the nearest feature cell; a one-cell border stands for outside
+  for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { const ins = x > 0 && y > 0 && x <= n && y <= n; f[y * m + x] = (ins ? feat((y - 1) * n + x - 1) : outside) ? 0 : INF; }
+  const col = new Float64Array(m), d = new Float64Array(m), v = new Int32Array(m), z = new Float64Array(m + 1);
+  for (let x = 0; x < m; x++) { for (let y = 0; y < m; y++) col[y] = f[y * m + x]; edt1(col, m, d, v, z); for (let y = 0; y < m; y++) f[y * m + x] = d[y]; }
+  for (let y = 0; y < m; y++) { const row = f.subarray(y * m, y * m + m); col.set(row); edt1(col, m, d, v, z); row.set(d); }
+  const out = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out[y * n + x] = Math.sqrt(f[(y + 1) * m + x + 1]); return out; }
+function rebuildRisers() {
+  const n = S.n, sd = S.sd, sp = TER.space(), L = TER.layers, out = [], cl = x => Math.min(n, Math.max(0, x));
+  const v = (i, j) => sd[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))];
+  for (let j = -1; j < n; j++) for (let i = -1; i < n; i++) {
+    const a = v(i, j), b = v(i + 1, j), c = v(i + 1, j + 1), d = v(i, j + 1), lo = Math.min(a, b, c, d), hi = Math.max(a, b, c, d);
+    if (hi < sp) continue;
+    for (let k = Math.max(1, Math.ceil(lo / sp)); k < L && k * sp <= hi; k++) { const lv = k * sp; if (lv <= lo) continue;
+      const x0 = i + 0.5, y0 = j + 0.5, P = [];
+      const cut = (p, q, px, py, qx, qy) => { if ((p - lv) * (q - lv) < 0) { const t = (lv - p) / (q - p); return [px + (qx - px) * t, py + (qy - py) * t]; } return null; };
+      const Bp = cut(a, b, x0, y0, x0 + 1, y0), Rp = cut(b, c, x0 + 1, y0, x0 + 1, y0 + 1), Tp = cut(d, c, x0, y0 + 1, x0 + 1, y0 + 1), Lp = cut(a, d, x0, y0, x0, y0 + 1);
+      const pts = [Bp, Rp, Tp, Lp].filter(Boolean), segs = [];
+      if (pts.length === 2) segs.push([pts[0], pts[1]]);
+      else if (pts.length === 4) { const ctr = (a + b + c + d) / 4 >= lv, aHi = a >= lv;
+        if (aHi === ctr) segs.push([Bp, Rp], [Tp, Lp]); else segs.push([Bp, Lp], [Rp, Tp]); }
+      const gx = (b + c - a - d) / 2, gy = (c + d - a - b) / 2;
+      for (const [p, q] of segs) { let nx = q[1] - p[1], ny = p[0] - q[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+        if (nx * gx + ny * gy > 0) { nx = -nx; ny = -ny; }                    // facing down the slope, toward the layer below
+        const ax = cl(p[0]), ay = cl(p[1]), bx = cl(q[0]), by = cl(q[1]); if (ax === bx && ay === by) continue;
+        wallQuad(out, ax, ay, bx, by, landTop() + TER.layerH() * (k - 1) - 0.02, landTop() + TER.layerH() * k, nx, ny); } } }
+  gl.bindBuffer(gl.ARRAY_BUFFER, TWALL.vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); TWALL.count = out.length / 6; }
+function rebuildSDF() { const n = S.n, m = S.mask;
+  const toSea = edt(i => m[i] > 127, n, false), toLand = edt(i => m[i] <= 127, n, !preset.open);   // the land runs on past the tray's edge; closed basins have shores at the edge
+  for (let i = 0; i < n * n; i++) S.sd[i] = Math.max(-4096, Math.min(4096, m[i] > 127 ? 0.5 - toLand[i] : toSea[i] - 0.5));
+  gl.bindTexture(gl.TEXTURE_2D, S.sdT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, n, gl.RED, gl.FLOAT, S.sd); rebuildRisers(); SDF.dirty = false; SDF.last = performance.now(); }
 function clearTex(list) { const z = new Float32Array(S.n * S.n * 4); for (const t of list) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S.n, S.n, gl.RGBA, gl.FLOAT, z); } }
 const clearWater = () => clearTex(S.st), clearDye = () => clearTex(S.dyeT);
 function uploadMask(y0 = 0, y1 = S.n) { gl.bindTexture(gl.TEXTURE_2D, S.maskT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   y0 = Math.max(0, y0 | 0); y1 = Math.min(S.n, Math.ceil(y1)); if (y1 <= y0) return;
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, S.n, y1 - y0, gl.RED, gl.UNSIGNED_BYTE, S.mask.subarray(y0 * S.n, y1 * S.n)); markWalls(y0, y1); }
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, S.n, y1 - y0, gl.RED, gl.UNSIGNED_BYTE, S.mask.subarray(y0 * S.n, y1 * S.n)); markWalls(y0, y1); SDF.dirty = true; }
 const isSea = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < S.n && y < S.n && S.mask[y * S.n + x] > 127; };
 const landTop = () => Math.max(4, S.n * 0.012), landBot = () => -landTop() * 2.6;
 
 // ---------- quay walls: marching squares on the cell centres, one row of squares at a time ----------
 const WALL = { rows: [], lo: 1e9, hi: -1e9, vbo: gl.createBuffer(), vao: gl.createVertexArray(), count: 0 };
 gl.bindVertexArray(WALL.vao); gl.bindBuffer(gl.ARRAY_BUFFER, WALL.vbo);
-gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+[[0, 3, 0], [1, 2, 12], [2, 1, 20]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 24, o); });
+const TWALL = { vbo: gl.createBuffer(), vao: gl.createVertexArray(), count: 0 };   // the terrace risers, traced along each contour of the distance field
+gl.bindVertexArray(TWALL.vao); gl.bindBuffer(gl.ARRAY_BUFFER, TWALL.vbo);
+[[0, 3, 0], [1, 2, 12], [2, 1, 20]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 24, o); });
 gl.bindVertexArray(quadVAO);
+function wallQuad(out, ax, ay, bx, by, z0, z1, nx, ny) { out.push(ax, ay, z0, nx, ny, z1, bx, by, z0, nx, ny, z1, bx, by, z1, nx, ny, z1, ax, ay, z0, nx, ny, z1, bx, by, z1, nx, ny, z1, ax, ay, z1, nx, ny, z1); }
 function markWalls(y0, y1) { WALL.lo = Math.min(WALL.lo, Math.floor(y0) - 2); WALL.hi = Math.max(WALL.hi, Math.ceil(y1) + 1); }
 function wallRow(j) {                                                          // squares between centre rows j and j+1 (j = -1 and n-1: the border half-cells)
   const n = S.n, m = S.mask, out = [], cl = x => Math.min(n, Math.max(0, x));
@@ -437,7 +553,7 @@ function wallRow(j) {                                                          /
       const gx = s[2] ? s[2][0] - (p[0] + q[0]) / 2 : s[3], gy = s[2] ? s[2][1] - (p[1] + q[1]) / 2 : s[4];
       if (nx * gx + ny * gy < 0) { nx = -nx; ny = -ny; }                        // the wall faces the water
       const ax = cl(p[0]), ay = cl(p[1]), bx = cl(q[0]), by = cl(q[1]); if (ax === bx && ay === by) continue;
-      out.push(ax, ay, 0, nx, ny, bx, by, 0, nx, ny, bx, by, 1, nx, ny, ax, ay, 0, nx, ny, bx, by, 1, nx, ny, ax, ay, 1, nx, ny); } }
+      wallQuad(out, ax, ay, bx, by, landBot(), landTop(), nx, ny); } }
   return new Float32Array(out); }
 function rebuildWalls() {
   const n = S.n; if (WALL.rows.length !== n + 1) { WALL.rows = new Array(n + 1); WALL.lo = -1; WALL.hi = n - 1; }
@@ -445,7 +561,7 @@ function rebuildWalls() {
   for (let j = lo; j <= hi; j++) WALL.rows[j + 1] = wallRow(j);
   let len = 0; for (const r of WALL.rows) len += r ? r.length : 0;
   const all = new Float32Array(len); let o = 0; for (const r of WALL.rows) if (r) { all.set(r, o); o += r.length; }
-  gl.bindBuffer(gl.ARRAY_BUFFER, WALL.vbo); gl.bufferData(gl.ARRAY_BUFFER, all, gl.DYNAMIC_DRAW); WALL.count = len / 5; }
+  gl.bindBuffer(gl.ARRAY_BUFFER, WALL.vbo); gl.bufferData(gl.ARRAY_BUFFER, all, gl.DYNAMIC_DRAW); WALL.count = len / 6; }
 
 // ---------- terrain presets (sea = 255) ----------
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; }
@@ -560,21 +676,21 @@ function pass(pr) { gl.useProgram(pr.p); gl.bindFramebuffer(gl.FRAMEBUFFER, S.fb
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.st[S.cur]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.maskT);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); S.cur = 1 - S.cur; }
 const BUF = { P: new Float32Array(128), PV: new Float32Array(128), Dr: new Float32Array(64), BP: new Float32Array(48), BD: new Float32Array(48), DP: new Float32Array(128), DC: new Float32Array(128) };
-function setCommon(pr) { gl.uniform1i(pr.u.uS, 0); gl.uniform1i(pr.u.uSea, 1); gl.uniform1f(pr.u.uK, DT / DX); }
+function setCommon(pr, dt = DT) { gl.uniform1i(pr.u.uS, 0); gl.uniform1i(pr.u.uSea, 1); gl.uniform1f(pr.u.uK, dt / DX); }
 function waveVec() { if (!P.wave) return [0, 0, 0, 0]; const w = 2 * Math.PI / P.waveT, c = Math.sqrt(G * P.depth); return [P.waveA, w, w / c * DX, Math.max(8, Math.round(S.n * 0.04))]; }
-function step(src) {
-  const n = S.n; gl.viewport(0, 0, n, n); gl.bindVertexArray(quadVAO);
+function step(src, dt = DT) {                                                 // dt: up to a few 1/60 s; every per-step rate is scaled to it (r)
+  const n = S.n, r = dt / DT, per = w => 1 - Math.pow(1 - w, r); gl.viewport(0, 0, n, n); gl.bindVertexArray(quadVAO);
   BUF.P.fill(0); BUF.PV.fill(0); BUF.Dr.fill(0); BUF.BP.fill(0); BUF.BD.fill(0);
-  src.pushes.slice(0, 32).forEach((q, i) => { BUF.P.set(q[0], i * 4); BUF.PV.set(q[1], i * 4); });
+  src.pushes.slice(0, 32).forEach((q, i) => { BUF.P.set([q[0][0], q[0][1], q[0][2], per(q[0][3])], i * 4); BUF.PV.set([q[1][0], q[1][1], q[1][2] * r, q[1][3]], i * 4); });
   src.drops.slice(0, 16).forEach((q, i) => BUF.Dr.set(q, i * 4));
   src.hulls.slice(0, 12).forEach((h, i) => { BUF.BP.set(h[0], i * 4); BUF.BD.set(h[1], i * 4); });
   const wv = waveVec();
-  let pr = S.adv; gl.useProgram(pr.p); setCommon(pr); gl.uniform1f(pr.u.uDamp, 1 - P.visc * DT); gl.uniform1f(pr.u.uT, simT);
-  gl.uniform1f(pr.u.uFoamDecay, SIM.foamDecay); gl.uniform1f(pr.u.uFoamGen, SIM.foamGen * P.foam); gl.uniform4fv(pr.u.uP, BUF.P); gl.uniform4fv(pr.u.uPV, BUF.PV); pass(pr);
-  pr = S.hgt; gl.useProgram(pr.p); setCommon(pr); gl.uniform1f(pr.u.uDepth, P.depth); gl.uniform1f(pr.u.uT, simT); gl.uniform4fv(pr.u.uDrop, BUF.Dr); gl.uniform4fv(pr.u.uWave, wv); pass(pr);
-  pr = S.vel; gl.useProgram(pr.p); setCommon(pr); gl.uniform1f(pr.u.uG, G); gl.uniform1f(pr.u.uDepth, P.depth); gl.uniform1f(pr.u.uT, simT); gl.uniform1f(pr.u.uSpW, Math.max(16, n * 0.05));
+  let pr = S.adv; gl.useProgram(pr.p); setCommon(pr, dt); gl.uniform1f(pr.u.uDamp, 1 - P.visc * dt); gl.uniform1f(pr.u.uT, simT);
+  gl.uniform1f(pr.u.uFoamDecay, Math.pow(SIM.foamDecay, r)); gl.uniform1f(pr.u.uFoamGen, SIM.foamGen * P.foam * r); gl.uniform4fv(pr.u.uP, BUF.P); gl.uniform4fv(pr.u.uPV, BUF.PV); pass(pr);
+  pr = S.hgt; gl.useProgram(pr.p); setCommon(pr, dt); gl.uniform1f(pr.u.uWr, per(0.2)); gl.uniform1f(pr.u.uDepth, P.depth); gl.uniform1f(pr.u.uT, simT); gl.uniform4fv(pr.u.uDrop, BUF.Dr); gl.uniform4fv(pr.u.uWave, wv); pass(pr);
+  pr = S.vel; gl.useProgram(pr.p); setCommon(pr, dt); gl.uniform1f(pr.u.uWr, per(0.2)); gl.uniform1f(pr.u.uSpK, Math.pow(0.95, r)); gl.uniform1f(pr.u.uG, G); gl.uniform1f(pr.u.uDepth, P.depth); gl.uniform1f(pr.u.uT, simT); gl.uniform1f(pr.u.uSpW, Math.max(16, n * 0.05));
   const o = P.open ? 1 : 0; gl.uniform4f(pr.u.uOpen, P.wave ? 0 : o, o, o, o); gl.uniform4fv(pr.u.uWave, wv); gl.uniform4fv(pr.u.uBP, BUF.BP); gl.uniform4fv(pr.u.uBD, BUF.BD); pass(pr);
-  simT += DT; }
+  simT += dt; }
 function dyeStep(k, fade, src) {                                               // once a frame: k = the frame's time / cell size, fade for that time, the new dye
   const n = S.n, bt = (u, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); }, draw = f => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
   gl.viewport(0, 0, n, n); gl.bindVertexArray(quadVAO); bt(0, S.st[S.cur]); bt(1, S.maskT);
@@ -595,7 +711,7 @@ function boatSources() { const pushes = [], hulls = []; if (!P.boats) return { p
     pushes.push([[s.x, s.y, Math.max(2, lc * 0.28), SIM.boatPush * f * k], [c * s.sp, sn * s.sp, 0, 0]]);                          // the wake current
     pushes.push([[s.x - c * lc * 0.5, s.y - sn * lc * 0.5, Math.max(1.5, lc * 0.18), 0], [0, 0, SIM.boatFoam * f * k, 0]]); }   // churned foam at the stern
   return { pushes, hulls }; }
-function rainDrops() { const out = []; if (!P.rain) return out; const n = S.n, want = P.rainN / 60 * 3;
+function rainDrops(r = 1) { const out = []; if (!P.rain) return out; const n = S.n, want = P.rainN / 60 * 3 * r;
   let k = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
   for (let t = 0; t < 40 && out.length < k; t++) { const x = Math.random() * n, y = Math.random() * n; if (!isSea(x, y)) continue;
     out.push([x, y, 1.6 + Math.random() * 1.6, 0.35 + Math.random() * 0.4]); }
@@ -631,12 +747,12 @@ function pick(sx, sy) {                                                        /
   const nx = (sx / r.width * 2 - 1) * t * a, ny = (1 - sy / r.height * 2) * t;
   let d = [0, 1, 2].map(k => B.f[k] + B.r[k] * nx + B.u[k] * ny); const l = Math.hypot(...d); d = d.map(v => v / l);
   const o = B.eye; if (d[2] > -1e-4) return null;
-  const top = landTop(), tW = -o[2] / d[2], dt = 0.4 / Math.max(Math.hypot(d[0], d[1]), 1e-3);
-  for (let t = Math.max(0, (top - o[2]) / d[2]), k = 0; k < 6000 && t < tW; k++, t += dt) { const x = o[0] + d[0] * t, y = o[1] + d[1] * t;
-    if (x >= 0 && y >= 0 && x < S.n && y < S.n && !isSea(x, y)) return [x, y, top]; }
+  const top = TER.maxH(), tW = -o[2] / d[2], dt = 0.4 / Math.max(Math.hypot(d[0], d[1]), 1e-3);
+  for (let t = Math.max(0, (top - o[2]) / d[2]), k = 0; k < 6000 && t < tW; k++, t += dt) { const x = o[0] + d[0] * t, y = o[1] + d[1] * t, z = o[2] + d[2] * t, h = terrCPU(x, y);
+    if (h >= 0 && z <= h) return [x, y, h]; }
   return [o[0] + d[0] * tW, o[1] + d[1] * tW, 0]; }
 function fitZoom(pitch) {                                                     // the nearest zoom at which the whole model stays on screen, whichever way it is turned
-  const n = S.n, top = landTop(), bot = landBot(); let best = 0;
+  const n = S.n, top = TER.maxH(), bot = landBot(); let best = 0;
   for (const yaw of [0, Math.PI / 8, Math.PI / 4]) { let lo = 0.3, hi = 4;
     for (let it = 0; it < 22; it++) { const z = (lo + hi) / 2, M = matVP(camBasis({ yaw, pitch, zoom: z, tx: 0.5, ty: 0.5 })); let ok = true;
       for (const x of [0, n]) for (const y of [0, n]) for (const h of [top, bot]) { const w = M[3] * x + M[7] * y + M[11] * h + M[15];
@@ -733,58 +849,75 @@ function layout() { const r = stage.getBoundingClientRect(), d = dpr(), W = Math
   if (cv.width !== W || cv.height !== H) { cv.width = ov.width = W; cv.height = ov.height = H; } }
 function render(dt) {
   layout(); camUpdate(dt); rebuildWalls();
+  if (SDF.dirty && (!(ptr.down && (P.tool === 3 || P.tool === 4)) || performance.now() - SDF.last > 500)) rebuildSDF();   // while painting, every half second
   CAM = camBasis(cam); VP = matVP(CAM);
   if (ptr.in && !ptr.mode) hover(ptr.sx, ptr.sy);                              // the camera moved under a still pointer
-  const n = S.n, W = cv.width, H = cv.height, bg = P.theme === 1 ? [.05, .04, .08] : [.06, .065, .08];
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-  const bt = (u, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); }; bt(0, S.st[S.cur]); bt(1, S.maskT); bt(2, S.dyeT[S.dcur]);
-  const use = pr => { const u = pr.u; gl.useProgram(pr.p); gl.uniform1i(u.uS, 0); gl.uniform1i(u.uM, 1); gl.uniform1i(u.uD, 2); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uEye, CAM.eye);
-    gl.uniform1f(u.uZ, P.gain / DX); gl.uniform1f(u.uTop, landTop()); gl.uniform1f(u.uBot, landBot()); gl.uniform1f(u.uGain, P.gain); gl.uniform1f(u.uDX, DX); gl.uniform1f(u.uT, simT);
-    gl.uniform1i(u.uMode, P.mode); gl.uniform1i(u.uTheme, P.theme); return u; };
+  const n = S.n, W = cv.width, H = cv.height, L = look();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(quadVAO);
+  const bk = S.back; gl.useProgram(bk.p); gl.uniform3fv(bk.u.uT0, L.bg0); gl.uniform3fv(bk.u.uT1, L.bg1); gl.uniform2f(bk.u.uR, W, H); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  const bt = (u, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); }; bt(0, S.st[S.cur]); bt(1, S.maskT); bt(2, S.dyeT[S.dcur]); bt(3, S.sdT);
+  const use = pr => { const u = pr.u; gl.useProgram(pr.p); gl.uniform1i(u.uS, 0); gl.uniform1i(u.uM, 1); gl.uniform1i(u.uD, 2); gl.uniform1i(u.uSD, 3);
+    gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uEye, CAM.eye); gl.uniform1f(u.uZ, P.gain / DX); gl.uniform1f(u.uTop, landTop()); gl.uniform1f(u.uBot, landBot());
+    gl.uniform1f(u.uGain, P.gain); gl.uniform1f(u.uDX, DX); gl.uniform1f(u.uT, simT); gl.uniform1i(u.uMode, P.mode);
+    gl.uniform1f(u.uSpace, TER.space()); gl.uniform1f(u.uLayerH, TER.layerH()); gl.uniform1f(u.uLayers, TER.layers); gl.uniform1f(u.uWSp, TER.wsp()); gl.uniform1f(u.uWB, TER.wb); gl.uniform1f(u.uIso, 0.6 / P.gain);
+    gl.uniform3fv(u.uC, L.C); gl.uniform1fv(u.uF, L.F); return u; };
   gl.bindVertexArray(noVAO);
-  use(S.land); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  if (WALL.count) { use(S.wall); gl.bindVertexArray(WALL.vao); gl.drawArrays(gl.TRIANGLES, 0, WALL.count); gl.bindVertexArray(noVAO); }
+  use(S.land); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, TER.layers);
+  use(S.wall); for (const w of [WALL, TWALL]) if (w.count) { gl.bindVertexArray(w.vao); gl.drawArrays(gl.TRIANGLES, 0, w.count); } gl.bindVertexArray(noVAO);
   use(S.water); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (n + 1), n);
   use(S.skirt); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (n + 1), 4);
   if (P.boats && boats.length) { const u = use(S.boat), tn = Math.tan(FOV / 2); gl.enable(gl.CULL_FACE);
     for (const b of boats) { const s = boatState(b, simT); if (!isSea(s.x, s.y)) continue;
-      const ppc = H / (2 * Math.hypot(CAM.eye[0] - s.x, CAM.eye[1] - s.y, CAM.eye[2]) * tn), L = Math.max(b.len / DX, 22 * dpr() / ppc), m = BOAT_MESH[b.kind];   // never smaller than a map symbol
-      gl.bindVertexArray(m.vao); gl.uniform4f(u.uB, s.x, s.y, s.hd, L); gl.uniform3fv(u.uCol, b.rgb);
-      gl.cullFace(gl.FRONT); gl.uniform1f(u.uOut, 1.3 * dpr() / ppc); gl.uniform1f(u.uInk, 1); gl.drawArrays(gl.TRIANGLES, 0, m.count);   // the ink outline: the back of a slightly bigger boat
+      const ppc = H / (2 * Math.hypot(CAM.eye[0] - s.x, CAM.eye[1] - s.y, CAM.eye[2]) * tn), Lb = Math.max(b.len / DX, 22 * dpr() / ppc), m = BOAT_MESH[b.kind];   // never smaller than a map symbol
+      gl.bindVertexArray(m.vao); gl.uniform4f(u.uB, s.x, s.y, s.hd, Lb); gl.uniform3fv(u.uCol, b.rgb);
+      gl.uniform1f(u.uRing, Math.max(2, b.len / DX * 1.1)); gl.uniform1f(u.uDraft, b.draft * P.gain / DX * 1.1 + 0.5);
+      gl.cullFace(gl.FRONT); gl.uniform1f(u.uOut, 1.3 * dpr() / ppc); gl.uniform1f(u.uInk, 1); gl.drawArrays(gl.TRIANGLES, 0, m.count);   // the outline: the back of a slightly bigger boat
       gl.cullFace(gl.BACK); gl.uniform1f(u.uOut, 0); gl.uniform1f(u.uInk, 0); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
-    gl.disable(gl.CULL_FACE); }
-  gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(quadVAO);
+    gl.disable(gl.CULL_FACE); gl.bindVertexArray(noVAO); }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  use(S.shade); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);                        // the soft shadow on the table, after the model so the model hides what it covers
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(quadVAO);
   drawOverlay(); }
 function path(pts, close) { ox.beginPath(); let on = false; for (const p of pts) { if (!p) { on = false; continue; } if (on) ox.lineTo(p[0], p[1]); else { ox.moveTo(p[0], p[1]); on = true; } } if (close) ox.closePath(); }
-function drawOverlay() { const W = ov.width, H = ov.height, d = dpr(), n = S.n; ox.clearRect(0, 0, W, H);
+const fmtLen = m => m === 0 ? '0' : m >= 1000 ? (m / 1000) + ' km' : m + ' m';
+function drawOverlay() { const W = ov.width, H = ov.height, d = dpr(), n = S.n, dark = look().ui === 'dark', ink = a => dark ? `rgba(233,231,225,${a})` : `rgba(22,23,27,${a})`, acc = dark ? '#d9b26a' : '#c8102e';
+  ox.clearRect(0, 0, W, H);
   // wave maker: a band of chevrons along the west edge, on the water
   if (P.wave) { const w = Math.max(8, Math.round(n * 0.04)), sp = n / 32, ph = (simT / P.waveT) % 1;
-    path([proj(0, 0, 0.2), proj(w, 0, 0.2), proj(w, n, 0.2), proj(0, n, 0.2)], true); ox.fillStyle = 'rgba(241,191,44,.16)'; ox.fill();
-    ox.strokeStyle = 'rgba(241,191,44,.85)'; ox.lineWidth = 1.5 * d;
+    path([proj(0, 0, 0.2), proj(w, 0, 0.2), proj(w, n, 0.2), proj(0, n, 0.2)], true); ox.fillStyle = 'rgba(232,178,28,.14)'; ox.fill();
+    ox.strokeStyle = 'rgba(232,178,28,.9)'; ox.lineWidth = 1.2 * d;
     for (let y = ph * sp; y < n; y += sp) { path([proj(w * 0.3, y - sp * 0.25, 0.2), proj(w * 0.7, y, 0.2), proj(w * 0.3, y + sp * 0.25, 0.2)]); ox.stroke(); } }
   // the route being laid
   if (P.tool === 5 && ptr.mode === 'tool' && ptr.start && ptr.g) { const a = proj(ptr.start[0], ptr.start[1], 0.3), b = proj(ptr.g[0], ptr.g[1], 0.3);
-    if (a && b) { ox.setLineDash([6 * d, 5 * d]); ox.lineWidth = 2 * d; ox.strokeStyle = ox.fillStyle = '#f1bf2c'; path([a, b]); ox.stroke(); ox.setLineDash([]);
-      for (const p of [a, b]) { ox.beginPath(); ox.arc(p[0], p[1], 4 * d, 0, 7); ox.fill(); } } }
+    if (a && b) { ox.setLineDash([5 * d, 4 * d]); ox.lineWidth = 1.5 * d; ox.strokeStyle = ox.fillStyle = acc; path([a, b]); ox.stroke(); ox.setLineDash([]);
+      for (const p of [a, b]) { ox.beginPath(); ox.arc(p[0], p[1], 3.5 * d, 0, 7); ox.fill(); } } }
   // the brush, lying on whatever it is over
   if (ptr.in && ptr.g && (!ptr.mode || ptr.mode === 'tool') && !inCompass(ptr.sx, ptr.sy)) { const r = P.tool === 5 ? 2 : P.brush, z = ptr.gz + 0.2, pts = [];
     for (let k = 0; k <= 48; k++) { const a = k / 48 * TAU; pts.push(proj(ptr.g[0] + r * Math.cos(a), ptr.g[1] + r * Math.sin(a), z)); }
-    ox.lineWidth = 1.5 * d; ox.strokeStyle = ox.fillStyle = P.tool === 3 ? '#f1bf2c' : P.tool === 4 ? '#7fd3ff' : P.tool === 2 ? ['#d3392c', '#f1bf2c', '#5a7de0', '#ffffff'][P.dye] : 'rgba(255,255,255,.85)';
-    path(pts); ox.stroke(); const c = proj(ptr.g[0], ptr.g[1], z); if (c) { ox.beginPath(); ox.arc(c[0], c[1], 1.6 * d, 0, 7); ox.fill(); } }
-  // compass (drag it round to turn the model; click it for north up) and, looking straight down, a scale bar
-  const cx = COMPASS.x * d, cy = H - COMPASS.y * d, R = 17 * d, T0 = proj(cam.tx * n, cam.ty * n, 0), T1 = proj(cam.tx * n, cam.ty * n + n * 0.1, 0);
+    ox.lineWidth = 1.3 * d; ox.strokeStyle = ox.fillStyle = P.tool === 3 ? acc : P.tool === 2 ? ['#d4372c', '#f0bc2c', '#3f64d8', '#ffffff'][P.dye] : ink(0.8);
+    path(pts); ox.stroke(); const c = proj(ptr.g[0], ptr.g[1], z); if (c) { ox.beginPath(); ox.arc(c[0], c[1], 1.5 * d, 0, 7); ox.fill(); } }
+  // a scale along the tray's sides that face the camera, printed on the table: ticks every step, a label every other
+  const bot = landBot(), nice = [50, 100, 200, 250, 500, 1000, 2000], stepM = nice.reduce((p, c) => Math.abs(c - DOMAIN / 8) < Math.abs(p - DOMAIN / 8) ? c : p), cells = stepM / DX, tk = n * 0.012;
+  const ex = CAM.eye[0] - n / 2, ey = CAM.eye[1] - n / 2, el = Math.hypot(ex, ey) || 1;
+  ox.font = `${9.5 * d}px ui-monospace, "SF Mono", Menlo, monospace`; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.lineWidth = d;
+  for (const [a, b, nx, ny] of [[[0, 0], [n, 0], 0, -1], [[n, 0], [n, n], 1, 0], [[n, n], [0, n], 0, 1], [[0, n], [0, 0], -1, 0]]) {
+    const face = (nx * ex + ny * ey) / el; if (face < 0.2) continue; const al = Math.min(1, (face - 0.2) / 0.3), ux = Math.sign(b[0] - a[0]), uy = Math.sign(b[1] - a[1]);
+    ox.strokeStyle = ink(0.4 * al); ox.fillStyle = ink(0.62 * al);
+    const q0 = proj(a[0] + nx * tk * 0.5, a[1] + ny * tk * 0.5, bot), q1 = proj(b[0] + nx * tk * 0.5, b[1] + ny * tk * 0.5, bot); if (q0 && q1) { path([q0, q1]); ox.stroke(); }
+    for (let k = 0; k * cells <= n + 1e-6; k++) { const v = k * cells, px = ux !== 0 ? v : a[0], py = uy !== 0 ? v : a[1], major = k % 2 === 0;
+      const p0 = proj(px + nx * tk * 0.5, py + ny * tk * 0.5, bot), p1 = proj(px + nx * tk * (major ? 1.4 : 1.0), py + ny * tk * (major ? 1.4 : 1.0), bot); if (!p0 || !p1) continue;
+      path([p0, p1]); ox.stroke();
+      if (major && k > 0) { const pl = proj(px + nx * tk * 2.7, py + ny * tk * 2.7, bot); if (pl) ox.fillText(fmtLen(k * stepM), pl[0], pl[1]); } } }
+  // compass: drag it round to turn the model, click it for north up
+  const cx = COMPASS.x * d, cy = H - COMPASS.y * d, R = 15 * d, T0 = proj(cam.tx * n, cam.ty * n, 0), T1 = proj(cam.tx * n, cam.ty * n + n * 0.1, 0);
   const ang = T0 && T1 ? Math.atan2(T1[1] - T0[1], T1[0] - T0[0]) : -Math.PI / 2;
-  ox.beginPath(); ox.arc(cx, cy, R, 0, 7); ox.fillStyle = 'rgba(13,14,19,.55)'; ox.fill(); ox.lineWidth = 1.5 * d; ox.strokeStyle = 'rgba(243,239,230,.85)'; ox.stroke();
+  ox.lineWidth = d; ox.strokeStyle = ink(0.5); ox.beginPath(); ox.arc(cx, cy, R, 0, TAU); ox.stroke();
   ox.save(); ox.translate(cx, cy); ox.rotate(ang + Math.PI / 2);
-  ox.beginPath(); ox.moveTo(0, -R * 0.78); ox.lineTo(-R * 0.28, 0); ox.lineTo(R * 0.28, 0); ox.closePath(); ox.fillStyle = '#d3392c'; ox.fill();
-  ox.beginPath(); ox.moveTo(0, R * 0.78); ox.lineTo(-R * 0.28, 0); ox.lineTo(R * 0.28, 0); ox.closePath(); ox.fillStyle = '#f3efe6'; ox.fill();
-  ox.font = `700 ${10 * d}px -apple-system, "PingFang SC", sans-serif`; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillStyle = '#f3efe6'; ox.fillText('N', 0, -R - 8 * d); ox.restore();
-  const top = clamp((cam.pitch - 70 * Math.PI / 180) / (15 * Math.PI / 180), 0, 1);
-  if (top > 0.01) { const ppc = H / (2 * cam.zoom * fitDist() * Math.tan(FOV / 2)), nice = [50, 100, 200, 250, 500, 1000, 2000], target = DOMAIN * 0.18;
-    const len = nice.reduce((p, c) => Math.abs(c - target) < Math.abs(p - target) ? c : p), lpx = len / DX * ppc, X = cx + R + 16 * d, Y = cy + 4 * d;
-    ox.globalAlpha = top; ox.fillStyle = ox.strokeStyle = '#f3efe6'; ox.lineWidth = 2 * d; ox.fillRect(X, Y - 3 * d, lpx / 2, 6 * d); ox.strokeRect(X, Y - 3 * d, lpx, 6 * d);
-    ox.font = `${11 * d}px -apple-system, "PingFang SC", sans-serif`; ox.textAlign = 'left'; ox.textBaseline = 'bottom'; ox.fillText(len >= 1000 ? len / 1000 + ' km' : len + ' m', X, Y - 6 * d); ox.globalAlpha = 1; } }
+  for (let k = 0; k < 4; k++) { ox.beginPath(); ox.moveTo(0, -R); ox.lineTo(0, -R + (k ? 3 : 4.5) * d); ox.stroke(); ox.rotate(Math.PI / 2); }
+  ox.beginPath(); ox.moveTo(0, -R + 4 * d); ox.lineTo(-2.6 * d, 0); ox.lineTo(2.6 * d, 0); ox.closePath(); ox.fillStyle = acc; ox.fill();
+  ox.beginPath(); ox.moveTo(0, R - 4 * d); ox.lineTo(-2.6 * d, 0); ox.lineTo(2.6 * d, 0); ox.closePath(); ox.fillStyle = ink(0.3); ox.fill();
+  ox.font = `600 ${9 * d}px -apple-system, "PingFang SC", sans-serif`; ox.fillStyle = ink(0.85); ox.fillText('N', 0, -R - 8 * d); ox.restore(); }
 
 // ---------- UI ----------
 const ranges = ['brush', 'waveA', 'waveT', 'rainN', 'depth', 'visc', 'foam', 'speed', 'gain'];
@@ -801,7 +934,7 @@ function buttons(host, items, cur, onPick) { host.innerHTML = ''; items.forEach(
 buttons($('#presets'), PRESETS, 0, i => { preset = PRESETS[i]; seed = 1; loadPreset(); });
 buttons($('#tools'), TOOLS, 0, i => setTool(i));
 buttons($('#modes'), ['水面', '高度', '流速', '涡度'], 0, i => { P.mode = i; });
-buttons($('#themes'), ['白天', '维港夜色'], P.theme, i => { P.theme = i; });
+buttons($('#themes'), LOOKS.map(l => l.name), P.theme, i => applyLook(i)); applyLook(P.theme);
 function setTool(i) { P.tool = i; [...$('#tools').children].forEach((c, j) => c.classList.toggle('on', j === i)); $('#hint').textContent = TOOLS[i].hint; $('#toolKey').textContent = '按 1–6 切换';
   $('#sw').style.display = i === 2 ? 'flex' : 'none'; }
 document.querySelectorAll('#sw i').forEach(el => el.addEventListener('click', () => { P.dye = +el.dataset.c; document.querySelectorAll('#sw i').forEach(x => x.classList.toggle('on', x === el)); }));
@@ -850,6 +983,7 @@ const README = `# 水 · 浅水方程沙盒
 
 - 工具（按 1–6 切换）：推水、水滴、染料、画陆地、擦陆地、放船。
 - 相机：⌥ 或右键拖动，转一圈、抬低镜头；Shift 拖动平移；滚轮或捏合拉远拉近；触控板左右滑、Q / E 也能转；拖左下角的罗盘转，点一下回到北朝上。
+- 样式：海图、夜航、白瓷三种；显示可以换成高度、流速、涡度。
 - 空格暂停，R 让水面复位。
 - 网址后面加 ?n=384、?n=512、?n=768 或 ?n=1024 换网格精度：越大越细，也越费显卡。
 
@@ -899,15 +1033,16 @@ $('#zip').addEventListener('click', async () => { const btn = $('#zip'), label =
   finally { btn.disabled = false; btn.textContent = label; } });
 
 // ---------- main loop ----------
-let acc = 0, last = performance.now(), ftA = 16;
+let last = performance.now(), ftA = 16;
 function frame(now) {
-  const fdt = Math.min(100, now - last); last = now; ftA += (fdt - ftA) * 0.05; let steps = 0;
-  if (!P.paused) { acc += P.speed; steps = Math.min(12, Math.floor(acc)); acc -= steps;
-    for (let i = 0; i < steps; i++) { const b = boatSources(), mine = Q.pushes.splice(0, Math.max(0, 32 - b.pushes.length));    // the pointer's pushes first, spread over the steps
-      step({ pushes: mine.concat(b.pushes), hulls: b.hulls, drops: rainDrops().concat(Q.drops.splice(0, 12)) }); } }
+  const fdt = Math.min(100, now - last); last = now; ftA += (fdt - ftA) * 0.05; let T = 0;
+  if (!P.paused) { T = P.speed * DT;                                           // simulated time this frame; up to 12 steps, beyond that longer steps, well inside the wave's CFL limit
+    const cfl = 0.35 * DX / Math.sqrt(G * (P.depth + 2)), k = Math.min(32, Math.max(Math.min(P.speed, 12), Math.ceil(T / cfl))), dt = T / k;
+    for (let i = 0; i < k; i++) { const b = boatSources(), mine = Q.pushes.splice(0, Math.max(0, 32 - b.pushes.length));    // the pointer's pushes first, spread over the steps
+      step({ pushes: mine.concat(b.pushes), hulls: b.hulls, drops: rainDrops(dt / DT).concat(Q.drops.splice(0, 12)) }, dt); } }
   else { Q.pushes = []; Q.drops = []; }
   if (Q.pushes.length > 256) Q.pushes.splice(0, Q.pushes.length - 256);
-  dyeStep(steps * DT / DX, Math.pow(SIM.dyeFade, steps), Q.dyes.splice(0, 32));   // dye still goes in while paused
+  dyeStep(T / DX, Math.pow(SIM.dyeFade, T / DT), Q.dyes.splice(0, 32));       // dye still goes in while paused
   render(fdt / 1000);
   if ((now / 500 | 0) !== stat.tick) { stat.tick = now / 500 | 0; $('#status').innerHTML = stat.base + '<br>' + (1000 / ftA).toFixed(0) + ' 帧/秒 · 模拟 ' + simT.toFixed(0) + ' s' + (P.paused ? ' · 已暂停' : ''); }
   requestAnimationFrame(frame); }
