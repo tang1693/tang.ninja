@@ -29,6 +29,10 @@
     {
       "id": "harbour-v",
       "name": "Victoria Harbour crystal model: scroll film (4K, video frames)"
+    },
+    {
+      "id": "water",
+      "name": "Water: shallow-water sandbox"
     }
   ]
 }

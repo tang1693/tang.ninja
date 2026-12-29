@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>水 · 浅水方程沙盒</title>
+<style>
+:root { --ink: #141414; --paper: #f3efe6; --card: #fbf9f4; --line: #dcd6c9; --mute: #6f6a60; --red: #d3392c; --blue: #213f99; --yellow: #f1bf2c; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #0d0e13; color: var(--ink); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", system-ui, sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; }
+#stage { position: fixed; left: 0; top: 0; bottom: 0; right: 312px; touch-action: none; }
+#stage canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+#gl { cursor: none; }
+#ov { pointer-events: none; }
+#panel { position: fixed; top: 0; right: 0; bottom: 0; width: 312px; background: var(--paper); overflow-y: auto; padding: 20px 20px 28px; border-left: 1px solid #000; scrollbar-width: thin; }
+h1 { font-size: 30px; font-weight: 800; letter-spacing: .02em; display: flex; align-items: center; gap: 10px; }
+.marks { display: inline-flex; gap: 5px; align-items: center; }
+.marks i { display: block; width: 11px; height: 11px; }
+.tri { width: 0 !important; height: 0 !important; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 11px solid var(--yellow); }
+.sq { background: var(--blue); }
+.ci { background: var(--red); border-radius: 50%; }
+.sub { color: var(--mute); margin: 4px 0 14px; font-size: 12px; letter-spacing: .04em; }
+section { border-top: 2px solid var(--ink); padding: 11px 0 13px; }
+section h2 { font-size: 11px; font-weight: 700; letter-spacing: .14em; display: flex; justify-content: space-between; margin-bottom: 9px; }
+section h2 b { color: var(--red); font-weight: 700; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.grid.g3 { grid-template-columns: repeat(3, 1fr); }
+.grid.g2 { grid-template-columns: repeat(2, 1fr); }
+button, .btn { font: inherit; font-size: 12.5px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 6px 4px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; white-space: nowrap; }
+button:hover { border-color: var(--ink); }
+button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+button.wide { width: 100%; }
+.row { display: grid; grid-template-columns: 62px 1fr 46px; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
+.row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--mute); font-size: 11.5px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; }
+input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--ink); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; background: var(--paper); border: 2px solid var(--ink); border-radius: 50%; }
+input[type=range]::-moz-range-track { height: 2px; background: var(--ink); }
+input[type=range]::-moz-range-thumb { width: 10px; height: 10px; background: var(--paper); border: 2px solid var(--ink); border-radius: 50%; }
+.toggle { display: flex; align-items: center; justify-content: space-between; margin: 7px 0 3px; font-size: 12.5px; cursor: pointer; user-select: none; }
+.toggle span.sw { width: 30px; height: 16px; border: 1.5px solid var(--ink); border-radius: 9px; position: relative; transition: background .2s; flex: none; }
+.toggle span.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); transition: transform .25s cubic-bezier(.5, 0, .2, 1), background .2s; }
+.toggle.on span.sw { background: var(--ink); }
+.toggle.on span.sw::after { transform: translateX(14px); background: var(--paper); }
+.sub-rows { padding-left: 2px; }
+.sub-rows.off { opacity: .35; pointer-events: none; }
+.swatches { display: flex; gap: 7px; margin: 9px 0 2px; align-items: center; font-size: 12px; color: var(--mute); }
+.swatches i { width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; outline: 1px solid rgba(0,0,0,.15); }
+.swatches i.on { border-color: var(--paper); outline: 2px solid var(--ink); }
+.hint { font-size: 11.5px; color: var(--mute); margin-top: 7px; min-height: 16px; }
+#status { font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; margin-top: 10px; line-height: 1.6; }
+kbd { font: 10.5px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; background: var(--card); }
+#err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; color: #fff; font-size: 15px; padding: 40px; text-align: center; }
+#fold { display: none; }
+@media (max-width: 760px) {
+  #stage { right: 0; bottom: 46vh; }
+  #panel { top: auto; height: 46vh; width: 100%; border-left: 0; border-top: 1px solid #000; }
+}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl"></canvas><canvas id="ov"></canvas></div>
+<aside id="panel">
+  <h1>水 <span class="marks"><i class="tri"></i><i class="sq"></i><i class="ci"></i></span></h1>
+  <p class="sub">浅水方程 · 实时 · 交错网格</p>
+
+  <section>
+    <h2><span>01 · 地形</span><b id="domTxt"></b></h2>
+    <div class="grid" id="presets"></div>
+    <div class="grid g2" style="margin-top:6px">
+      <button id="regen" class="wide">重新生成</button>
+      <button id="resBtn" class="wide">网格 768</button>
+    </div>
+  </section>
+
+  <section>
+    <h2><span>02 · 工具</span><b id="toolKey"></b></h2>
+    <div class="grid g3" id="tools"></div>
+    <div class="swatches" id="sw">染料 <i data-c="0" style="background:var(--red)" class="on"></i><i data-c="1" style="background:var(--yellow)"></i><i data-c="2" style="background:var(--blue)"></i><i data-c="3" style="background:#f6f3ec"></i></div>
+    <div class="row"><label>笔刷</label><input type="range" id="brush" min="2" max="40" step="1"><output></output></div>
+    <div class="grid g2"><button id="clrBoats">清空船</button><button id="clrDye">清除染料</button></div>
+    <p class="hint" id="hint"></p>
+  </section>
+
+  <section>
+    <h2><span>03 · 外力</span></h2>
+    <div class="toggle" data-k="wave">造浪机（左边）<span class="sw"></span></div>
+    <div class="sub-rows" id="waveRows">
+      <div class="row"><label>波高</label><input type="range" id="waveA" min="0.05" max="1.5" step="0.05"><output></output></div>
+      <div class="row"><label>周期</label><input type="range" id="waveT" min="2" max="20" step="0.5"><output></output></div>
+    </div>
+    <div class="toggle" data-k="rain">下雨<span class="sw"></span></div>
+    <div class="sub-rows" id="rainRows">
+      <div class="row"><label>雨量</label><input type="range" id="rainN" min="1" max="40" step="1"><output></output></div>
+    </div>
+    <div class="toggle" data-k="boats">船在开<span class="sw"></span></div>
+    <div class="toggle" data-k="open">开放边界（波出去不回来）<span class="sw"></span></div>
+  </section>
+
+  <section>
+    <h2><span>04 · 水</span></h2>
+    <div class="row"><label>水深</label><input type="range" id="depth" min="1" max="30" step="0.5"><output></output></div>
+    <div class="row"><label>阻尼</label><input type="range" id="visc" min="0" max="0.3" step="0.005"><output></output></div>
+    <div class="row"><label>泡沫</label><input type="range" id="foam" min="0" max="4" step="0.1"><output></output></div>
+    <div class="row"><label>速度</label><input type="range" id="speed" min="1" max="10" step="1"><output></output></div>
+    <div class="row"><label>波纹</label><input type="range" id="gain" min="1" max="40" step="1"><output></output></div>
+  </section>
+
+  <section>
+    <h2><span>05 · 显示</span></h2>
+    <div class="grid" id="modes"></div>
+    <div class="grid g2" style="margin-top:6px" id="themes"></div>
+  </section>
+
+  <section>
+    <div class="grid g2"><button id="pause">暂停 <kbd>空格</kbd></button><button id="reset">水面复位 <kbd>R</kbd></button></div>
+    <div id="status"></div>
+  </section>
+</aside>
+<div id="err"></div>
+<script>
+'use strict';
+// ============================================================================================================
+// 水 · a shallow-water sandbox, taken from the harbour film's sky-world sea (tang.ninja/harbour, the water layer).
+// State texel (i, j) = (eta, u, v, foam): eta = surface height above rest at the cell centre, u = velocity on the
+// cell's east face, v = velocity on its north face (a staggered grid), foam = churned water carried by the flow.
+// One step = (A) carry u, v and foam along the flow (semi-Lagrangian) and apply the pushes, (B) update eta from the
+// flux divergence (upwind depth, so mass is conserved), (C) accelerate u, v down the new slope (+ hull pressure),
+// (D) carry the dye. Faces that touch land are walls (u = 0), so the flow hits the quays, splits and rolls into eddies.
+// ============================================================================================================
+const SEA_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABoAAAAaACAAAAABtMMFuAAA33klEQVR42u3d63qjPJaAUe16cv+3vOtHTrbjA2CQhLRWT8/0fJ1KJTbwWkJAZJlGFAC68c9LAIAAASBAACBAAAgQAAgQAAIEAAIEgAABgAABIEAACBAACBAAAgQAAgSAAAGAAAEgQAAgQAAIEAAIEAACBIAAAYAAASBAACBAAAgQAAgQAAIEAAIEgAABgAABIEAACBAACBAAAgQAAgSAAAHAGz4m/b1zwdfEG392L2ETBYyAAECAABAgABAgAAQIAAQIAAECAAECQIAAECAAECAAinvBURres8594QAjIAAQIAAECAAECAABAgABAkCAABAgABAgAAQIAAQIgOJecGWu+7ABYAQEgAABgAABIEAAIEAACBAACBAAAgSAAAGAAAEgQAAgQAAIEAAIEAACBAACBIAAAYAAASBAAAgQAAgQAAIEAAIEwLlFeg1O+b55CQAjIAAQIAAECAAECAABAgABAkCAABAgABAgAAQIAAQIgFP78BIU938DMAICQIAAQIAAECAAECAABAgABAgAAQIAAQJAgAAQIAAQIAAECAAECAABAgABAkCAAECAABAgABAgAAQIAAECAAECQIAAQIAAECAAECAABAgABAgAAQIAAQJAgAAQIAAQIAAECAD29zHI7xEP/nl6iwGMgABAgAAQIAAECAAECAABAgABAkCAAECAABAgABAgADoUg98sLQa9L1zYdAEjIAAQIAAECAAECAABAgABAkCAABAgABAgAAQIAAQIgFP7GPz3ywnuCwdgBAQAAgSAAAGAAAEgQAAIEAAIEAACBAACBIAAAYAAASBAACBAAAgQAAgQAAIEgAABgAABIEAAIEAACBAACBAAAgQAAgSAAAGAAAEgQAAIEAAIEAACBAACBIAAAYAAASBAACBAAAgQAAgQAAIEgAABgAABIEAAIEAACBAACBAAAgQAAgSAAAGAAAEgQAAIEAAIEAACBAACBIAAAYAAASBAACBAAAgQAAgQAAIEgAABgAABIEAAIEAACBAACBAAAgQAAgSAAAEgQAAgQAAIEAAIEAACBAACBIAAAYAAASBAACBAAAgQAAIEAAIEgAABgAABIEAAIEAACBAACBAAAgQAAgSAAAEgQAAgQAAIEAAIEAACBAACBIAAAYAAASBAACBAAAgQAAIEAAIEgAABgAABIEAAIEAACBAACBAAAgQAAgSAAAEgQAAgQAAIEAAIEAACBAACBIAAAYAAASBAACBAAAgQAAIEAAIEgAABgAABIEAAIEAACBAACBAAAgQAAgSAAAEgQAAgQAAIEAAIEAACBAACBIAAAYAAASBAACBAAAgQAAIEAAIEgAABgAABIEAAIEAACBAACBAAAgSAAAGAAAEgQAAgQAAIEAAIEAACBAACBIAAAYAAASBAAAgQAAgQAAIEAAIEgAABgAABIEAAIEAACBAACBAAAgSAAAGAAAEgQAAgQAAIEAAIEAACBAACBIAAAYAAASBAAAgQAAgQAAIEAAIEgAABgAABIEAAIEAACBAACBAAAgSAAAGAAAEgQAAgQACM4MNLcBrhJQCMgABAgAAQIAAQIAAECAAECAABAkCAAECAABAgABAgAIp7wVFbFveFA4yAAECAABAgABAgAAQIAAQIAAECQIAAQIAAECAAECAABAgABAgAAQIAAQJAgABAgAAQIAAECAAECAABAgABAkCAAECAABAgABAgAAQIAAQIAAECQIAAQIAAECAAECAABAgABAgAAQIAAQJAgABAgAAQIAAECAAECAABAgABAkCAAECAABAgABAgAAQIAAQIAAECQIAAQIAAECAAECAABAgABAgAAQIAAQJAgAAQIC8BAAIEgAABgAABIEAAIEAACBAACBAAAgQAAgSAAAEgQAAgQAAIEAAIEAACBAACBIAAAYAAASBAACBAAAgQAAIEAAIEgAABgAABIEAAIEAACBAACBAAAgQAAgSAAAEgQAAgQAAIEAAIEAACBAACBIAAAYAAASBAACBAAAgQAAIEAAIEgAABwN4+vASnEV4CwAgIAAQIAAECAAECQIAAQIAAECAABAgABAgAAQIAAQKguBccxf3fAIyAABAgABAgAAQIAAQIAAECQIAAQIAAECAAECAABAgANop0j7VL6f5vAEZAAAgQAAgQAMU5oIFOCqXnBQHvcDg1Atq45WScITBx+X8j9Ad8IBQgH17q/FD5uZVHCRs7YAqOyhOFwgM+xhoBUX/zDv0BBIhGBQIQIErtE5zyAwgQTaaXTTEDAgQAAlSmub7AFBwgQLS4TYP+AAJEaXBxgf4AAgQAAgSAAFHc2RCKO/EgQINtzYIE+iNAtBj46A8gQLT4GKU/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';
+const $ = s => document.querySelector(s);
+const cv = $('#gl'), ov = $('#ov'), ox = ov.getContext('2d'), stage = $('#stage');
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+function fatal(m) { const e = $('#err'); e.textContent = m; e.style.display = 'flex'; throw new Error(m); }
+if (!gl) fatal('这个浏览器不支持 WebGL2。');
+if (!gl.getExtension('EXT_color_buffer_float')) fatal('这个浏览器不支持浮点渲染（EXT_color_buffer_float）。');
+
+// ---------- settings ----------
+const P = { depth: 8, visc: 0.01, foam: 1, speed: 3, gain: 12, brush: 10, waveA: 0.5, waveT: 7, rainN: 10,
+  wave: false, rain: false, boats: true, open: true, mode: 0, theme: 0, tool: 0, dye: 0, paused: false };
+const DT = 1 / 60, G = 9.81;
+const SIM = { mouseSpeed: 14, mousePush: 0.22, mouseFoam: 0.1, dropH: 2.5, boatPush: 0.04, boatFoam: 0.02, foamDecay: 0.9992, foamGen: 0.004 };
+const DYES = [[0.83, 0.22, 0.17], [0.95, 0.75, 0.17], [0.13, 0.25, 0.60], [0.97, 0.95, 0.92]];
+const QS = new URLSearchParams(location.search);
+let N = [384, 512, 768, 1024].includes(+QS.get('n')) ? +QS.get('n') : 768, DOMAIN = 4160, DX = DOMAIN / N;
+
+// ---------- GL helpers ----------
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) fatal('着色器编译失败：' + gl.getShaderInfoLog(s)); return s; }
+function prog(fs) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, QUAD_VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'aP'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) fatal(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), nm = a.name.replace(/\[0\]$/, ''); u[nm] = gl.getUniformLocation(p, a.name); }
+  return { p, u }; }
+const QUAD_VS = `#version 300 es
+layout(location = 0) in vec2 aP; void main(){ gl_Position = vec4(aP, 0.0, 1.0); }`;
+const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+function tex(w, h, ifmt, fmt, type, data, filt) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+function fbo(t) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; }
+
+// ---------- shaders ----------
+const HEAD = n => `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D uS; uniform sampler2D uSea; uniform float uK;
+out vec4 o;
+const int N = ${n};
+vec4 T(ivec2 q) { return texelFetch(uS, clamp(q, ivec2(0), ivec2(N - 1)), 0); }
+float sea(ivec2 q) { return (q.x < 0 || q.y < 0 || q.x >= N || q.y >= N) ? 0.0 : texelFetch(uSea, q, 0).r; }
+`;
+// (A) advect u, v, foam; the pushes drag the water toward a velocity
+const ADV = n => HEAD(n) + `
+uniform float uDamp, uFoamDecay, uFoamGen, uT; uniform vec4 uP[32]; uniform vec4 uPV[32];
+float bil(vec2 x, int ch) { vec2 f = floor(x); ivec2 i = ivec2(f); vec2 t = x - f;
+  return mix(mix(T(i)[ch], T(i + ivec2(1, 0))[ch], t.x), mix(T(i + ivec2(0, 1))[ch], T(i + ivec2(1, 1))[ch], t.x), t.y); }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy); vec4 s = T(c);
+  if (sea(c) < 0.5) { o = vec4(0.0); return; }
+  vec2 p = vec2(c);
+  float vAtU = 0.25 * (s.b + T(c + ivec2(1, 0)).b + T(c - ivec2(0, 1)).b + T(c + ivec2(1, -1)).b);
+  float un = bil(p - uK * vec2(s.g, vAtU), 1);
+  float uAtV = 0.25 * (s.g + T(c - ivec2(1, 0)).g + T(c + ivec2(0, 1)).g + T(c + ivec2(-1, 1)).g);
+  float vn = bil(p - uK * vec2(uAtV, s.b), 2);
+  vec2 vc = vec2(0.5 * (s.g + T(c - ivec2(1, 0)).g), 0.5 * (s.b + T(c - ivec2(0, 1)).b));
+  float fn = bil(p - uK * vc, 3) * uFoamDecay;
+  vec2 seed = floor(uT * 0.7) * vec2(31.7, 11.3);
+  float nz = smoothstep(0.62, 0.95, 0.55 * hash(floor((p + seed) / 2.0)) + 0.45 * hash(p + seed));   // sparse specks: the flow stretches them into streaks
+  fn += uFoamGen * max(length(vc) - 4.0, 0.0) * nz;                              // fast water churns up foam
+  un *= uDamp; vn *= uDamp;
+  for (int k = 0; k < 32; k++) { vec4 Q = uP[k]; if (Q.z <= 0.0) continue; vec2 d0 = (p + 0.5 - Q.xy) / Q.z; if (dot(d0, d0) > 20.0) continue; vec4 V = uPV[k];
+    vec2 du = (p + vec2(1.0, 0.5) - Q.xy) / Q.z; un += Q.w * exp(-dot(du, du)) * (V.x - un);
+    vec2 dv = (p + vec2(0.5, 1.0) - Q.xy) / Q.z; vn += Q.w * exp(-dot(dv, dv)) * (V.y - vn);
+    fn += V.z * exp(-dot(d0, d0)) * nz; }
+  if (sea(c + ivec2(1, 0)) < 0.5) un = 0.0;
+  if (sea(c + ivec2(0, 1)) < 0.5) vn = 0.0;
+  o = vec4(s.r, un, vn, min(fn, 2.0)); }`;
+// (B) height from the flux divergence; drops; the wave maker's relaxation zone along the west edge
+const HGT = n => HEAD(n) + `
+uniform float uDepth, uT; uniform vec4 uDrop[16]; uniform vec4 uWave;    // wave: amplitude (m), omega, k (per cell), zone width (cells)
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy); vec4 s = T(c);
+  if (sea(c) < 0.5) { o = vec4(0.0); return; }
+  vec4 L = T(c - ivec2(1, 0)), R = T(c + ivec2(1, 0)), B = T(c - ivec2(0, 1)), A = T(c + ivec2(0, 1));
+  float H = max(uDepth + s.r, 0.0), HL = max(uDepth + L.r, 0.0), HR = max(uDepth + R.r, 0.0), HB = max(uDepth + B.r, 0.0), HA = max(uDepth + A.r, 0.0);
+  float fxR = s.g * (s.g > 0.0 ? H : HR), fyT = s.b * (s.b > 0.0 ? H : HA);
+  float fxL = c.x == 0 ? 0.0 : L.g * (L.g > 0.0 ? HL : H), fyB = c.y == 0 ? 0.0 : B.b * (B.b > 0.0 ? HB : H);
+  float eta = s.r - uK * (fxR - fxL + fyT - fyB);
+  for (int k = 0; k < 16; k++) { vec4 q = uDrop[k]; if (q.z <= 0.0) continue; vec2 d = (vec2(c) + 0.5 - q.xy) / q.z; eta += q.w * exp(-dot(d, d)); }
+  if (uWave.x > 0.0 && float(c.x) < uWave.w) { float x = float(c.x) + 0.5, w = 1.0 - x / uWave.w;
+    eta = mix(eta, uWave.x * sin(uWave.y * uT - uWave.z * x), 0.2 * w * w); }
+  o = vec4(eta, s.g, s.b, s.a); }`;
+// (C) velocity down the slope of the surface plus the hulls' pressure; open edges absorb
+const VEL = n => HEAD(n) + `
+uniform float uG, uDepth, uT, uSpW; uniform vec4 uOpen, uWave; uniform vec4 uBP[12]; uniform vec4 uBD[12];
+float hull(vec2 x) { float p = 0.0;                                            // hull pressure, as metres of water pushed down
+  for (int k = 0; k < 12; k++) { vec4 b = uBP[k]; if (b.w == 0.0) continue; vec2 d = x - b.xy; if (dot(d, d) > 9.0 * b.z * b.z) continue; vec2 dr = uBD[k].xy;
+    float a = dot(d, dr) / b.z, q = dot(d, vec2(-dr.y, dr.x)) / uBD[k].z; p += b.w * exp(-(a * a + q * q)); }
+  return p; }
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy); vec4 s = T(c);
+  if (sea(c) < 0.5) { o = vec4(0.0); return; }
+  vec2 pc = vec2(c) + 0.5; float e0 = s.r + hull(pc);
+  float u = sea(c + ivec2(1, 0)) < 0.5 ? 0.0 : s.g - uG * uK * (T(c + ivec2(1, 0)).r + hull(pc + vec2(1, 0)) - e0);
+  float v = sea(c + ivec2(0, 1)) < 0.5 ? 0.0 : s.b - uG * uK * (T(c + ivec2(0, 1)).r + hull(pc + vec2(0, 1)) - e0);
+  if (uWave.x > 0.0 && float(c.x) < uWave.w) { float x = float(c.x) + 1.0, w = 1.0 - x / uWave.w;    // the wave maker also sets the water moving with its wave
+    u = mix(u, uWave.x * sin(uWave.y * uT - uWave.z * x) * sqrt(uG / uDepth), 0.2 * max(w, 0.0) * max(w, 0.0)); }
+  u = clamp(u, -25.0, 25.0); v = clamp(v, -25.0, 25.0);
+  vec2 cc = vec2(c), far = vec2(N - 1) - cc; float sp = 1.0;
+  if (uOpen.x > 0.5) sp *= mix(0.95, 1.0, smoothstep(0.0, uSpW, cc.x));
+  if (uOpen.y > 0.5) sp *= mix(0.95, 1.0, smoothstep(0.0, uSpW, far.x));
+  if (uOpen.z > 0.5) sp *= mix(0.95, 1.0, smoothstep(0.0, uSpW, cc.y));
+  if (uOpen.w > 0.5) sp *= mix(0.95, 1.0, smoothstep(0.0, uSpW, far.y));
+  o = vec4(clamp(s.r * sp, -6.0, 6.0), u * sp, v * sp, s.a); }`;
+// (D) dye: carried by the flow at the cell centres, slowly fading; rgb premultiplied by amount (a)
+const DYE = n => HEAD(n) + `
+uniform sampler2D uD; uniform float uFade; uniform vec4 uDP[16]; uniform vec4 uDC[16];
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy);
+  if (sea(c) < 0.5) { o = vec4(0.0); return; }
+  vec4 s = T(c); vec2 vc = vec2(0.5 * (s.g + T(c - ivec2(1, 0)).g), 0.5 * (s.b + T(c - ivec2(0, 1)).b));
+  vec2 q = vec2(c) + 0.5 - uK * vc;
+  vec4 d = texture(uD, q / float(N)) * uFade;
+  for (int k = 0; k < 16; k++) { vec4 Q = uDP[k]; if (Q.z <= 0.0) continue; vec2 e = (vec2(c) + 0.5 - Q.xy) / Q.z; float a = Q.w * exp(-dot(e, e));
+    d += vec4(uDC[k].rgb, 1.0) * a; }
+  float m = max(d.a, 1.0); o = d / m * min(m, 1.6); }`;
+// the picture: seen from straight above
+const VIEW = n => `#version 300 es
+precision highp float;
+uniform sampler2D uS, uM, uD; uniform vec4 uMap; uniform int uMode, uTheme; uniform float uGain, uDX, uT; uniform vec2 uRes;
+out vec4 o;
+const int N = ${n};
+vec4 Tc(ivec2 q){ return texelFetch(uS, clamp(q, ivec2(0), ivec2(N - 1)), 0); }
+float hAt(vec2 g){ vec2 f = g - 0.5; ivec2 i = ivec2(floor(f)); vec2 t = fract(f);
+  return mix(mix(Tc(i).r, Tc(i + ivec2(1, 0)).r, t.x), mix(Tc(i + ivec2(0, 1)).r, Tc(i + ivec2(1, 1)).r, t.x), t.y); }
+vec4 sAt(vec2 g){ vec2 f = g - 0.5; ivec2 i = ivec2(floor(f)); vec2 t = fract(f);
+  return mix(mix(Tc(i), Tc(i + ivec2(1, 0)), t.x), mix(Tc(i + ivec2(0, 1)), Tc(i + ivec2(1, 1)), t.x), t.y); }
+float mk(vec2 g){ return texture(uM, g / float(N)).r; }
+vec3 div3(float x, vec3 a, vec3 m, vec3 b){ x = clamp(x, -1.0, 1.0); return x < 0.0 ? mix(m, a, -x) : mix(m, b, x); }
+vec3 seq(float t){ t = clamp(t, 0.0, 1.0);                                     // ink -> blue -> paper -> yellow -> red
+  vec3 a = vec3(.07, .07, .09), b = vec3(.13, .25, .60), c = vec3(.93, .91, .86), d = vec3(.95, .75, .17), e = vec3(.83, .22, .17);
+  return t < .25 ? mix(a, b, t / .25) : t < .5 ? mix(b, c, (t - .25) / .25) : t < .75 ? mix(c, d, (t - .5) / .25) : mix(d, e, (t - .75) / .25); }
+void main(){
+  vec2 g = (gl_FragCoord.xy - uMap.xy) * uMap.z;
+  bool night = uTheme == 1;
+  vec3 outside = night ? vec3(.05, .04, .08) : vec3(.06, .065, .08);
+  if (g.x < 0.0 || g.y < 0.0 || g.x > float(N) || g.y > float(N)) { o = vec4(outside, 1.0); return; }
+  float px = uMap.z;                                                            // cells per screen pixel
+  float m = mk(g);
+  vec3 landC = night ? vec3(.06, .045, .09) : vec3(.91, .885, .835);
+  // land: flat, with a lit edge facing the light and a darker outline at the shore
+  vec2 lg = vec2(mk(g + vec2(1.5, 0)) - mk(g - vec2(1.5, 0)), mk(g + vec2(0, 1.5)) - mk(g - vec2(0, 1.5)));
+  vec3 land = landC * (1.0 + 0.22 * dot(lg, normalize(vec2(-0.6, 0.8))));
+  if (m < 0.5) { float edge = smoothstep(0.0, 0.5, m); o = vec4(mix(land, night ? vec3(.55, .25, .5) : land * 0.62, edge), 1.0); return; }
+  vec4 s = sAt(g); float h = s.r;
+  float e = max(px, 1.0);                                                       // sample spacing: at least one cell, more when zoomed out
+  float hx = (hAt(g + vec2(e, 0)) - hAt(g - vec2(e, 0))) / (2.0 * e * uDX);
+  float hy = (hAt(g + vec2(0, e)) - hAt(g - vec2(0, e))) / (2.0 * e * uDX);
+  vec3 col;
+  if (uMode == 1) col = div3(h / 0.6, vec3(.13, .25, .60), vec3(.93, .91, .86), vec3(.83, .22, .17));
+  else if (uMode == 2) { vec2 v = vec2(0.5 * (s.g + Tc(ivec2(g) - ivec2(1, 0)).g), 0.5 * (s.b + Tc(ivec2(g) - ivec2(0, 1)).b)); col = seq(sqrt(length(v) / 6.0)); }
+  else if (uMode == 3) { ivec2 c = ivec2(g); float w = ((Tc(c + ivec2(1, 0)).b - Tc(c).b) - (Tc(c + ivec2(0, 1)).g - Tc(c).g)) / uDX;   // curl at the cell corner, 1/s
+    col = div3(w / 0.12, vec3(.13, .25, .60), vec3(.07, .07, .09), vec3(.83, .22, .17)); }
+  else {
+    vec3 n = normalize(vec3(-hx * uGain, -hy * uGain, 1.0));
+    vec3 base = night ? vec3(.15, .09, .31) : vec3(.10, .33, .66);
+    vec3 L = normalize(night ? vec3(-0.25, 0.85, 0.5) : vec3(-0.55, 0.62, 0.56));
+    float dif = dot(n, L) - L.z;                                                // brighter where the surface turns to the light
+    col = base * (1.0 + 2.6 * dif) * (1.0 + clamp(h * 0.35, -0.25, 0.25));     // crests a touch lighter, troughs darker
+    vec3 Hh = normalize(L + vec3(0.0, 0.0, 1.0));
+    col += pow(max(dot(n, Hh), 0.0), 150.0) * (night ? vec3(1.0, .5, .78) * 1.6 : vec3(1.0, .98, .92) * 1.3);   // glints
+    col += clamp(length(n.xy) * 2.0, 0.0, 0.3) * (night ? vec3(.35, .12, .3) : vec3(.12, .2, .28));          // the sky in the tilted water
+    float lap = (hAt(g + vec2(e, 0)) + hAt(g - vec2(e, 0)) + hAt(g + vec2(0, e)) + hAt(g - vec2(0, e)) - 4.0 * h) / (e * e);
+    col += clamp(-lap * uGain * 0.9, 0.0, 0.35) * (night ? vec3(.2, .9, 1.0) * .5 : vec3(.75, .95, 1.0));   // crests catch the light
+    float sh = 0.0; for (int k = 1; k <= 3; k++) sh += 1.0 - mk(g + vec2(1.2, -1.6) * float(k));          // the land's shadow on the water
+    col *= 1.0 - (night ? 0.25 : 0.32) * sh / 3.0;
+    col = mix(col, night ? vec3(.86, .98, 1.0) : vec3(.97, .99, 1.0), smoothstep(0.06, 0.5, s.a) * 0.8);   // foam
+  }
+  vec4 d = texture(uD, g / float(N));                                           // dye on top of every view
+  if (d.a > 0.002) col = mix(col, d.rgb / d.a, clamp(d.a, 0.0, 1.0) * (uMode == 0 ? 0.88 : 0.7));
+  float shore = smoothstep(0.5, 0.75, m); col = mix(night ? vec3(.55, .25, .5) : land * 0.62, col, shore);
+  o = vec4(max(col, 0.0), 1.0); }`;
+
+// ---------- simulation objects (rebuilt when the grid changes) ----------
+let S = null;                                                                 // { st[2], fb[2], dye[2], dfb[2], mask, maskT, programs }
+function build(n) {
+  if (S) { [...S.st, ...S.dyeT, S.maskT].forEach(t => gl.deleteTexture(t)); [...S.fb, ...S.dfb].forEach(f => gl.deleteFramebuffer(f)); for (const k of ['adv', 'hgt', 'vel', 'dyeP', 'view']) gl.deleteProgram(S[k].p); }
+  const z = new Float32Array(n * n * 4);
+  const st = [0, 1].map(() => tex(n, n, gl.RGBA32F, gl.RGBA, gl.FLOAT, z, gl.NEAREST));
+  const dye = [0, 1].map(() => tex(n, n, gl.RGBA16F, gl.RGBA, gl.FLOAT, z, gl.LINEAR));
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  const mask = new Uint8Array(n * n), maskT = tex(n, n, gl.R8, gl.RED, gl.UNSIGNED_BYTE, mask, gl.LINEAR);
+  S = { n, st, fb: st.map(fbo), dyeT: dye, dfb: dye.map(fbo), mask, maskT, cur: 0, dcur: 0,
+    adv: prog(ADV(n)), hgt: prog(HGT(n)), vel: prog(VEL(n)), dyeP: prog(DYE(n)), view: prog(VIEW(n)) };
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+function clearWater() { const z = new Float32Array(S.n * S.n * 4);
+  for (const t of S.st) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S.n, S.n, gl.RGBA, gl.FLOAT, z); } }
+function clearDye() { const z = new Float32Array(S.n * S.n * 4);
+  for (const t of S.dyeT) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S.n, S.n, gl.RGBA, gl.FLOAT, z); } }
+function uploadMask(y0 = 0, y1 = S.n) { gl.bindTexture(gl.TEXTURE_2D, S.maskT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  y0 = Math.max(0, y0 | 0); y1 = Math.min(S.n, Math.ceil(y1)); if (y1 <= y0) return;
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, S.n, y1 - y0, gl.RED, gl.UNSIGNED_BYTE, S.mask.subarray(y0 * S.n, y1 * S.n)); }
+const isSea = (x, y) => { x |= 0; y |= 0; return x >= 0 && y >= 0 && x < S.n && y < S.n && S.mask[y * S.n + x] > 127; };
+
+// ---------- terrain presets (sea = 255) ----------
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; }
+function fieldFrom(fn) { const n = S.n, m = S.mask; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) m[y * n + x] = fn(x / n, y / n) ? 255 : 0; }
+function noise2(seed) {                                                       // value noise, smooth, tileable enough for islands
+  const R = rng(seed), K = 256, tab = new Float32Array(K * K); for (let i = 0; i < K * K; i++) tab[i] = R();
+  const at = (i, j) => tab[((j & (K - 1)) * K) + (i & (K - 1))], sm = t => t * t * (3 - 2 * t);
+  return (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j);
+    return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy; }; }
+let seaImg = null;
+const PRESETS = [
+  { id: 'harbour', name: '维港', size: 4160, open: true, boats: 7, wave: false, desc: '维多利亚港，两岸码头和防波堤（影片里那片海）',
+    make() { const n = S.n, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true });
+      x.imageSmoothingEnabled = true; x.drawImage(seaImg, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data;
+      for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) S.mask[y * n + i] = d[((n - 1 - y) * n + i) * 4] > 127 ? 255 : 0; } },     // grid row 0 = south
+  { id: 'piers', name: '码头', size: 1600, open: true, boats: 4, wave: false, desc: '一排长短不一的码头，外面一道防波堤',
+    make(seed) { const R = rng(seed * 7 + 3), piers = [];
+      let x = 0.06; while (x < 0.92) { const w = 0.012 + R() * 0.02, l = 0.12 + R() * 0.28, ang = (R() - 0.5) * 0.5; piers.push({ x, w, l, ang, t: R() < 0.35 }); x += w + 0.035 + R() * 0.06; }
+      const coast = u => 0.14 + 0.03 * Math.sin(u * 9 + seed) + 0.015 * Math.sin(u * 23 + seed * 2);
+      fieldFrom((u, v) => { if (v < coast(u)) return false;
+        for (const p of piers) { const b = coast(p.x); const du = u - p.x, dv = v - b; const a = du * Math.cos(p.ang) - dv * Math.sin(p.ang), l = du * Math.sin(p.ang) + dv * Math.cos(p.ang);
+          if (l > -0.02 && l < p.l && Math.abs(a) < p.w / 2) return false;
+          if (p.t && Math.abs(l - p.l) < p.w * 0.7 && Math.abs(a) < p.w * 2.2) return false; }                                       // T-heads
+        const bw = Math.abs(v - 0.7 - 0.05 * Math.sin(u * 4)) < 0.012, gap = Math.abs(u - 0.5) < 0.07 || u < 0.08; if (bw && !gap) return false;   // breakwater with a gap
+        const ix = (u - 0.78) / 0.07, iy = (v - 0.85) / 0.045; return ix * ix + iy * iy > 1; }); } },
+  { id: 'breakwater', name: '防波堤', size: 1000, open: true, boats: 0, wave: true, depth: 12, speed: 6, waveT: 6, desc: '涌浪从左边来，穿过堤口绕射进港池',
+    make(seed) { const R = rng(seed * 13 + 1), gaps = [0.2 + R() * 0.1, 0.48 + R() * 0.08, 0.76 + R() * 0.08], gw = [0.035, 0.06, 0.03];
+      fieldFrom((u, v) => { if (u > 0.93) return false;                                                                            // beach on the east
+        if (Math.abs(u - 0.4) < 0.012 && !gaps.some((g, i) => Math.abs(v - g) < gw[i])) return false;                             // the wall and its gaps
+        if (u > 0.62 && u < 0.8 && Math.abs(v - 0.34) < 0.012) return false;                                                       // a jetty inside
+        if (u > 0.7 && Math.abs(v - 0.66) < 0.01 && u < 0.93) return false;
+        const ix = (u - 0.2) / 0.05, iy = (v - 0.62) / 0.05; return ix * ix + iy * iy > 1; }); } },                                // a rock out at sea
+  { id: 'islands', name: '群岛', size: 1600, open: true, boats: 3, wave: false, desc: '随机岛屿，曲折的海岸和窄水道',
+    make(seed) { const a = noise2(seed * 31 + 5), b = noise2(seed * 17 + 11);
+      fieldFrom((u, v) => { const h = 0.55 * a(u * 6, v * 6) + 0.3 * a(u * 13 + 7, v * 13 + 3) + 0.15 * b(u * 29, v * 29); const edge = Math.min(u, v, 1 - u, 1 - v);
+        return h < 0.58 + 0.25 * Math.max(0, 0.12 - edge) * 0 ; }); } },
+  { id: 'canals', name: '运河', size: 900, open: false, boats: 4, speed: 4, wave: false, desc: '城市街区之间的水道，转角处甩出涡旋',
+    make(seed) { const R = rng(seed * 5 + 9), xs = [0.06], ys = [0.06];
+      while (xs[xs.length - 1] < 0.86) xs.push(xs[xs.length - 1] + 0.1 + R() * 0.12); while (ys[ys.length - 1] < 0.86) ys.push(ys[ys.length - 1] + 0.1 + R() * 0.12);
+      const cw = 0.035, holes = new Set(); for (let k = 0; k < 5; k++) holes.add((R() * xs.length | 0) + ',' + (R() * ys.length | 0));
+      fieldFrom((u, v) => { if (u < 0.04 || v < 0.04 || u > 0.96 || v > 0.96) return true;                                       // a ring canal round the city
+        const i = xs.findIndex((x, k) => u >= x && u < (xs[k + 1] || 0.96)), j = ys.findIndex((y, k) => v >= y && v < (ys[k + 1] || 0.96));
+        if (i < 0 || j < 0) return true; if (holes.has(i + ',' + j)) return true;                                                  // a few squares are basins
+        const x0 = xs[i] + cw / 2, x1 = (xs[i + 1] || 0.96) - cw / 2, y0 = ys[j] + cw / 2, y1 = (ys[j + 1] || 0.96) - cw / 2;
+        return !(u > x0 && u < x1 && v > y0 && v < y1); }); } },
+  { id: 'basin', name: '圆池', size: 900, open: false, boats: 2, speed: 4, wave: false, desc: '圆形港池，中间一个岛，四条丁坝',
+    make() { fieldFrom((u, v) => { const x = u - 0.5, y = v - 0.5, r = Math.hypot(x, y), a = Math.atan2(y, x);
+        if (r > 0.46) return false; if (r < 0.1) return false;
+        for (let k = 0; k < 4; k++) { const ak = k * Math.PI / 2 + 0.4; const da = Math.atan2(Math.sin(a - ak), Math.cos(a - ak)); if (r > 0.3 && Math.abs(da) * r < 0.012) return false; }
+        return true; }); } },
+  { id: 'open', name: '开阔水面', size: 1600, open: true, boats: 0, wave: false, desc: '什么都没有，自己画',
+    make() { S.mask.fill(255); } }];
+let preset = PRESETS[0], seed = 1;
+
+// ---------- boats: they shuttle between two points, easing in and out, turning slowly at each end ----------
+const BOAT_COL = ['#d3392c', '#f1bf2c', '#213f99', '#141414', '#f4f0e6'];
+let boats = [];
+function makeBoat(a, b, R = Math.random) { const kinds = [['ferry', 34, 5.5, 1.1], ['junk', 26, 4.2, 0.8], ['speed', 15, 7.5, 0.45], ['tug', 22, 3.6, 1.0]], k = kinds[(R() * kinds.length) | 0];
+  return { a, b, kind: k[0], len: k[1] * (0.85 + R() * 0.3), speed: k[2] * (0.85 + R() * 0.3), draft: k[3], ph: R(), col: BOAT_COL[(R() * 4) | 0], pause: 3 + R() * 3 }; }   // a, b in fractions of the domain
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+function boatState(b, t) {
+  const n = S.n, ax = b.a[0] * n, ay = b.a[1] * n, bx = b.b[0] * n, by = b.b[1] * n, L = Math.hypot(bx - ax, by - ay) * DX, Tl = Math.max(4, L / b.speed), T = 2 * (Tl + b.pause);
+  const hd0 = Math.atan2(by - ay, bx - ax); let u = ((t / T) + b.ph) % 1 * T, k, sp, hd;
+  if (u < Tl) { k = 0.5 - 0.5 * Math.cos(Math.PI * u / Tl); sp = Math.PI / 2 * L / Tl * Math.sin(Math.PI * u / Tl); hd = hd0; }
+  else if (u < Tl + b.pause) { k = 1; sp = 0; hd = hd0 + Math.PI * ease((u - Tl) / b.pause); }
+  else if (u < 2 * Tl + b.pause) { const w = u - Tl - b.pause; k = 0.5 + 0.5 * Math.cos(Math.PI * w / Tl); sp = Math.PI / 2 * L / Tl * Math.sin(Math.PI * w / Tl); hd = hd0 + Math.PI; }
+  else { k = 0; sp = 0; hd = hd0 + Math.PI + Math.PI * ease((u - 2 * Tl - b.pause) / b.pause); }
+  return { x: ax + (bx - ax) * k, y: ay + (by - ay) * k, sp, hd }; }
+function segmentIsSea(a, b, margin) { const n = S.n, ax = a[0] * n, ay = a[1] * n, bx = b[0] * n, by = b[1] * n, l = Math.hypot(bx - ax, by - ay);
+  for (let s = 0; s <= l; s += 2) { const x = ax + (bx - ax) * s / l, y = ay + (by - ay) * s / l;
+    for (const [dx, dy] of [[0, 0], [margin, 0], [-margin, 0], [0, margin], [0, -margin]]) if (!isSea(x + dx, y + dy)) return false; }
+  return true; }
+function autoBoats(count) { const R = rng(seed * 101 + preset.id.length), out = [], n = S.n, margin = Math.max(3, 12 / DX);
+  for (let tries = 0; tries < 3000 && out.length < count; tries++) { const a = [R(), R()], b = [R(), R()], l = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (l < 0.28 || l > 0.85) continue; if (!segmentIsSea(a, b, margin)) continue; out.push(makeBoat(a, b, R)); }
+  return out; }
+
+// ---------- stepping ----------
+let simT = 0;
+function pass(pr) { gl.useProgram(pr.p); gl.bindFramebuffer(gl.FRAMEBUFFER, S.fb[1 - S.cur]);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.st[S.cur]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.maskT);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); S.cur = 1 - S.cur; }
+const BUF = { P: new Float32Array(128), PV: new Float32Array(128), Dr: new Float32Array(64), BP: new Float32Array(48), BD: new Float32Array(48), DP: new Float32Array(64), DC: new Float32Array(64) };
+function setCommon(pr) { gl.uniform1i(pr.u.uS, 0); gl.uniform1i(pr.u.uSea, 1); gl.uniform1f(pr.u.uK, DT / DX); }
+function waveVec() { if (!P.wave) return [0, 0, 0, 0]; const w = 2 * Math.PI / P.waveT, c = Math.sqrt(G * P.depth); return [P.waveA, w, w / c * DX, Math.max(8, Math.round(S.n * 0.04))]; }
+function step(src) {
+  const n = S.n; gl.viewport(0, 0, n, n);
+  BUF.P.fill(0); BUF.PV.fill(0); BUF.Dr.fill(0); BUF.BP.fill(0); BUF.BD.fill(0); BUF.DP.fill(0); BUF.DC.fill(0);
+  src.pushes.slice(0, 32).forEach((q, i) => { BUF.P.set(q[0], i * 4); BUF.PV.set(q[1], i * 4); });
+  src.drops.slice(0, 16).forEach((q, i) => BUF.Dr.set(q, i * 4));
+  src.hulls.slice(0, 12).forEach((h, i) => { BUF.BP.set(h[0], i * 4); BUF.BD.set(h[1], i * 4); });
+  src.dyes.slice(0, 16).forEach((q, i) => { BUF.DP.set(q[0], i * 4); BUF.DC.set(q[1], i * 4); });
+  const wv = waveVec();
+  let pr = S.adv; gl.useProgram(pr.p); setCommon(pr); gl.uniform1f(pr.u.uDamp, 1 - P.visc * DT); gl.uniform1f(pr.u.uT, simT);
+  gl.uniform1f(pr.u.uFoamDecay, SIM.foamDecay); gl.uniform1f(pr.u.uFoamGen, SIM.foamGen * P.foam); gl.uniform4fv(pr.u.uP, BUF.P); gl.uniform4fv(pr.u.uPV, BUF.PV); pass(pr);
+  pr = S.hgt; gl.useProgram(pr.p); setCommon(pr); gl.uniform1f(pr.u.uDepth, P.depth); gl.uniform1f(pr.u.uT, simT); gl.uniform4fv(pr.u.uDrop, BUF.Dr); gl.uniform4fv(pr.u.uWave, wv); pass(pr);
+  pr = S.vel; gl.useProgram(pr.p); setCommon(pr); gl.uniform1f(pr.u.uG, G); gl.uniform1f(pr.u.uDepth, P.depth); gl.uniform1f(pr.u.uT, simT); gl.uniform1f(pr.u.uSpW, Math.max(16, n * 0.05));
+  const o = P.open ? 1 : 0; gl.uniform4f(pr.u.uOpen, P.wave ? 0 : o, o, o, o); gl.uniform4fv(pr.u.uWave, wv); gl.uniform4fv(pr.u.uBP, BUF.BP); gl.uniform4fv(pr.u.uBD, BUF.BD); pass(pr);
+  pr = S.dyeP; gl.useProgram(pr.p); setCommon(pr); gl.bindFramebuffer(gl.FRAMEBUFFER, S.dfb[1 - S.dcur]);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.st[S.cur]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.maskT);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, S.dyeT[S.dcur]); gl.uniform1i(pr.u.uD, 2); gl.uniform1f(pr.u.uFade, 0.99985);
+  gl.uniform4fv(pr.u.uDP, BUF.DP); gl.uniform4fv(pr.u.uDC, BUF.DC); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); S.dcur = 1 - S.dcur;
+  simT += DT; }
+
+// ---------- sources for one step ----------
+function boatSources() { const pushes = [], hulls = []; if (!P.boats) return { pushes, hulls };
+  const warm = Math.min(1, simT / 6);
+  for (const b of boats) { const s = boatState(b, simT), c = Math.cos(s.hd), sn = Math.sin(s.hd), lc = b.len / DX, f = warm * warm;
+    hulls.push([[s.x, s.y, b.len * 0.45 / DX, b.draft * f], [c, sn, Math.max(2.2, b.len * 0.12 / DX), 0]]);
+    const k = Math.min(1, s.sp / b.speed);
+    pushes.push([[s.x, s.y, Math.max(2, lc * 0.28), SIM.boatPush * f * k], [c * s.sp, sn * s.sp, 0, 0]]);                          // the wake current
+    pushes.push([[s.x - c * lc * 0.5, s.y - sn * lc * 0.5, Math.max(1.5, lc * 0.18), 0], [0, 0, SIM.boatFoam * f * k, 0]]); }   // churned foam at the stern
+  return { pushes, hulls }; }
+function rainDrops() { const out = []; if (!P.rain) return out; const n = S.n, want = P.rainN / 60 * 3;
+  let k = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
+  for (let t = 0; t < 40 && out.length < k; t++) { const x = Math.random() * n, y = Math.random() * n; if (!isSea(x, y)) continue;
+    out.push([x, y, 1.6 + Math.random() * 1.6, 0.35 + Math.random() * 0.4]); }
+  return out; }
+
+// ---------- pointer ----------
+const view = { ox: 0, oy: 0, sc: 1 };                                        // grid = (canvas px - offset) * sc ; sc = cells per device pixel
+const ptr = { x: 0, y: 0, in: false, down: false, g: null, lastG: null, lastT: 0, travel: 0, start: null, startT: 0, moved: 0, painting: false };
+const Q = { pushes: [], drops: [], dyes: [] };                                // queued by the pointer, taken by the next step
+const dpr = () => Math.min(devicePixelRatio || 1, 2);
+function toGrid(e) { const r = cv.getBoundingClientRect(), d = dpr(); const px = (e.clientX - r.left) * d, py = (r.height - (e.clientY - r.top)) * d;
+  return [(px - view.ox) * view.sc, (py - view.oy) * view.sc]; }
+const TOOLS = [{ name: '推水', key: '1', hint: '拖动：像桨一样推水；单击：砸下一团水' }, { name: '水滴', key: '2', hint: '单击落一滴大水；拖动连续落小水滴' },
+  { name: '染料', key: '3', hint: '拖动放染料，看水怎么把它卷起来' }, { name: '画陆地', key: '4', hint: '拖动画陆地或堤坝，水马上绕着走' },
+  { name: '擦陆地', key: '5', hint: '拖动把陆地挖成水' }, { name: '放船', key: '6', hint: '从起点拖到终点，船在两点之间来回开' }];
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.down = true; ptr.g = toGrid(e); ptr.lastG = ptr.g.slice(); ptr.lastT = performance.now();
+  ptr.start = ptr.g.slice(); ptr.startT = ptr.lastT; ptr.moved = 0; ptr.travel = 0;
+  if (P.tool === 1) Q.drops.push([ptr.g[0], ptr.g[1], P.brush * 0.9, SIM.dropH]);
+  if (P.tool === 3 || P.tool === 4) paint(ptr.g, ptr.g); });
+cv.addEventListener('pointermove', e => { const g = toGrid(e), now = performance.now(); ptr.in = true;
+  if (ptr.down && ptr.lastG) { const dx = g[0] - ptr.lastG[0], dy = g[1] - ptr.lastG[1], l = Math.hypot(dx, dy); ptr.moved += l;
+    if (P.tool === 0 || P.tool === 2) { ptr.travel += l; const gap = Math.max(2, P.brush * 0.6), k = Math.min(8, Math.floor(ptr.travel / gap));
+      if (k > 0) { ptr.travel -= k * gap; const dt = Math.max(8, now - ptr.lastT) / 1000; let vx = dx * DX / dt, vy = dy * DX / dt; const sp = Math.hypot(vx, vy), lim = P.tool === 0 ? SIM.mouseSpeed : 6;
+        if (sp > lim) { vx *= lim / sp; vy *= lim / sp; }
+        for (let i = 1; i <= k; i++) { const q = [ptr.lastG[0] + dx * i / k, ptr.lastG[1] + dy * i / k]; if (!isSea(q[0], q[1])) continue;
+          if (P.tool === 0) Q.pushes.push([[q[0], q[1], P.brush * 0.7, SIM.mousePush], [vx, vy, SIM.mouseFoam, 0]]);
+          else { Q.dyes.push([[q[0], q[1], P.brush * 0.55, 0.55], DYES[P.dye]]); Q.pushes.push([[q[0], q[1], P.brush * 0.6, 0.06], [vx, vy, 0, 0]]); } } } }
+    else if (P.tool === 1) { ptr.travel += l; const gap = Math.max(3, P.brush); while (ptr.travel > gap) { ptr.travel -= gap; Q.drops.push([g[0], g[1], P.brush * 0.45, 0.6]); } }
+    else if (P.tool === 3 || P.tool === 4) paint(ptr.lastG, g);
+    ptr.lastT = now; }
+  ptr.lastG = g; ptr.g = g; });
+function endPointer(e) { if (!ptr.down) return; ptr.down = false; const g = toGrid(e);
+  if (P.tool === 0 && ptr.moved < 3 && performance.now() - ptr.startT < 400 && isSea(g[0], g[1])) { Q.drops.push([g[0], g[1], P.brush * 0.9, SIM.dropH]); Q.pushes.push([[g[0], g[1], P.brush * 1.2, 0], [0, 0, 0.8, 0]]); }
+  if (P.tool === 2 && ptr.moved < 3) { Q.dyes.push([[g[0], g[1], P.brush, 1.2], DYES[P.dye]]); }
+  if (P.tool === 5 && ptr.start) { const n = S.n, a = [ptr.start[0] / n, ptr.start[1] / n], b = [g[0] / n, g[1] / n];
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) * n > 12 && isSea(ptr.start[0], ptr.start[1]) && isSea(g[0], g[1])) { boats.push(makeBoat(a, b)); boats[boats.length - 1].ph = 0.75; if (boats.length > 12) boats.shift(); P.boats = true; syncToggles(); } }
+  ptr.start = null; }
+cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('pointerleave', () => { ptr.in = false; });
+function paint(a, b) {                                                        // land (tool 3) or water (tool 4) along a stroke, a capsule of radius brush
+  const n = S.n, r = P.brush, v = P.tool === 3 ? 0 : 255, m = S.mask;
+  const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0]) - r)), x1 = Math.min(n - 1, Math.ceil(Math.max(a[0], b[0]) + r));
+  const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1]) - r)), y1 = Math.min(n - 1, Math.ceil(Math.max(a[1], b[1]) + r));
+  const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1e-6;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const t = Math.max(0, Math.min(1, ((x + .5 - a[0]) * dx + (y + .5 - a[1]) * dy) / l2));
+    const ex = x + .5 - a[0] - dx * t, ey = y + .5 - a[1] - dy * t; if (ex * ex + ey * ey <= r * r) m[y * n + x] = v; }
+  uploadMask(y0, y1 + 1); }
+
+// ---------- drawing ----------
+function layout() { const r = stage.getBoundingClientRect(), d = dpr(), W = Math.max(2, Math.round(r.width * d)), H = Math.max(2, Math.round(r.height * d));
+  if (cv.width !== W || cv.height !== H) { cv.width = ov.width = W; cv.height = ov.height = H; }
+  const side = Math.min(W, H) * 0.96; view.sc = S.n / side; view.ox = (W - side) / 2; view.oy = (H - side) / 2; }
+function render() { layout(); const pr = S.view; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(pr.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.st[S.cur]); gl.uniform1i(pr.u.uS, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.maskT); gl.uniform1i(pr.u.uM, 1);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, S.dyeT[S.dcur]); gl.uniform1i(pr.u.uD, 2);
+  gl.uniform4f(pr.u.uMap, view.ox, view.oy, view.sc, 0); gl.uniform1i(pr.u.uMode, P.mode); gl.uniform1i(pr.u.uTheme, P.theme);
+  gl.uniform1f(pr.u.uGain, P.gain); gl.uniform1f(pr.u.uDX, DX); gl.uniform1f(pr.u.uT, simT); gl.uniform2f(pr.u.uRes, cv.width, cv.height);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); drawOverlay(); }
+const toPx = (gx, gy) => [view.ox + gx / view.sc, ov.height - (view.oy + gy / view.sc)];
+function drawOverlay() { const W = ov.width, H = ov.height, d = dpr(), cell = 1 / view.sc; ox.clearRect(0, 0, W, H);
+  // boats, seen from above: a hull with a cabin, a thin dark shadow beside it
+  if (P.boats) for (const b of boats) { const s = boatState(b, simT); if (!isSea(s.x, s.y)) continue; const [x, y] = toPx(s.x, s.y), L = Math.max(b.len / DX * cell, 20 * d), Wd = L * 0.24;   // never smaller than a map symbol
+    ox.save(); ox.translate(x, y); ox.rotate(-s.hd);
+    const hull = () => { ox.beginPath(); ox.moveTo(L / 2, 0); ox.quadraticCurveTo(L * 0.28, -Wd / 2, -L * 0.1, -Wd / 2); ox.lineTo(-L / 2, -Wd * 0.42); ox.lineTo(-L / 2, Wd * 0.42); ox.lineTo(-L * 0.1, Wd / 2); ox.quadraticCurveTo(L * 0.28, Wd / 2, L / 2, 0); ox.closePath(); };
+    ox.translate(1.2 * d, 1.6 * d); hull(); ox.fillStyle = 'rgba(0,0,0,.28)'; ox.fill(); ox.translate(-1.2 * d, -1.6 * d);
+    hull(); ox.fillStyle = b.col; ox.fill(); ox.lineWidth = Math.max(1, 0.06 * Wd); ox.strokeStyle = 'rgba(20,20,20,.85)'; ox.stroke();
+    ox.fillStyle = b.col === '#f4f0e6' || b.col === '#f1bf2c' ? '#141414' : '#f4f0e6';
+    if (b.kind === 'junk') { ox.fillStyle = '#d3392c'; for (const p of [0.22, -0.02, -0.26]) { ox.fillRect(L * p - L * 0.03, -Wd * 0.9, L * 0.06, Wd * 1.8); } }
+    else ox.fillRect(-L * 0.22, -Wd * 0.26, L * (b.kind === 'ferry' ? 0.5 : 0.3), Wd * 0.52);
+    ox.restore(); }
+  // the route being laid
+  if (P.tool === 5 && ptr.down && ptr.start && ptr.g) { const a = toPx(...ptr.start), b = toPx(...ptr.g); ox.setLineDash([6 * d, 5 * d]); ox.lineWidth = 2 * d; ox.strokeStyle = '#f1bf2c';
+    ox.beginPath(); ox.moveTo(...a); ox.lineTo(...b); ox.stroke(); ox.setLineDash([]); for (const p of [a, b]) { ox.beginPath(); ox.arc(p[0], p[1], 4 * d, 0, 7); ox.fillStyle = '#f1bf2c'; ox.fill(); } }
+  // the brush
+  if (ptr.in && ptr.g) { const [x, y] = toPx(...ptr.g), r = Math.max(3 * d, (P.tool === 5 ? 2 : P.brush) * cell);
+    ox.lineWidth = 1.5 * d; ox.strokeStyle = P.tool === 3 ? '#f1bf2c' : P.tool === 4 ? '#7fd3ff' : P.tool === 2 ? ['#d3392c', '#f1bf2c', '#5a7de0', '#ffffff'][P.dye] : 'rgba(255,255,255,.85)';
+    ox.beginPath(); ox.arc(x, y, r, 0, 7); ox.stroke(); ox.beginPath(); ox.arc(x, y, 1.6 * d, 0, 7); ox.fillStyle = ox.strokeStyle; ox.fill(); }
+  // wave maker: a band of chevrons along the west edge
+  if (P.wave) { const w = Math.max(8, Math.round(S.n * 0.04)) * cell, [x0, ytop] = toPx(0, S.n), yb = toPx(0, 0)[1]; ox.fillStyle = 'rgba(241,191,44,.14)'; ox.fillRect(x0, ytop, w, yb - ytop);
+    ox.strokeStyle = 'rgba(241,191,44,.8)'; ox.lineWidth = 1.5 * d; const ph = (simT / P.waveT) % 1;
+    for (let y = ytop + ((ph * 24 * d) % (24 * d)); y < yb; y += 24 * d) { ox.beginPath(); ox.moveTo(x0 + w * 0.3, y - 6 * d); ox.lineTo(x0 + w * 0.7, y); ox.lineTo(x0 + w * 0.3, y + 6 * d); ox.stroke(); } }
+  // scale bar and north arrow, bottom left of the domain
+  const [bx, by] = toPx(0, 0), nice = [50, 100, 200, 250, 500, 1000, 2000], target = DOMAIN * 0.18, len = nice.reduce((p, c) => Math.abs(c - target) < Math.abs(p - target) ? c : p);
+  const lpx = len / DX * cell, X = bx + 14 * d, Y = by - 16 * d, light = P.theme === 0 && P.mode !== 3 && P.mode !== 2;
+  ox.fillStyle = ox.strokeStyle = light ? '#141414' : '#f4f0e6'; ox.lineWidth = 2 * d;
+  ox.fillRect(X, Y - 3 * d, lpx / 2, 6 * d); ox.strokeRect(X, Y - 3 * d, lpx, 6 * d);
+  ox.font = `${11 * d}px -apple-system, "PingFang SC", sans-serif`; ox.textBaseline = 'bottom'; ox.fillText(len >= 1000 ? len / 1000 + ' km' : len + ' m', X, Y - 6 * d);
+  const NX = X + lpx + 26 * d; ox.beginPath(); ox.moveTo(NX, Y - 16 * d); ox.lineTo(NX - 6 * d, Y + 3 * d); ox.lineTo(NX, Y - 2 * d); ox.lineTo(NX + 6 * d, Y + 3 * d); ox.closePath(); ox.fill();
+  ox.textAlign = 'center'; ox.fillText('N', NX, Y - 18 * d); ox.textAlign = 'left'; }
+
+// ---------- UI ----------
+const ranges = ['brush', 'waveA', 'waveT', 'rainN', 'depth', 'visc', 'foam', 'speed', 'gain'];
+const FMT = { brush: v => v + ' 格', waveA: v => v.toFixed(2) + ' m', waveT: v => v.toFixed(1) + ' s', rainN: v => v + '', depth: v => v.toFixed(1) + ' m', visc: v => v.toFixed(3), foam: v => v.toFixed(1) + '×', speed: v => v + '×', gain: v => v + '' };
+for (const k of ranges) { const el = $('#' + k), out = el.parentNode.querySelector('output'); el.value = P[k];
+  const upd = () => { P[k] = +el.value; out.textContent = FMT[k](P[k]); if (k === 'depth' || k === 'waveT') status(); }; el.addEventListener('input', upd); upd(); }
+function syncRanges() { for (const k of ranges) { const el = $('#' + k); el.value = P[k]; el.parentNode.querySelector('output').textContent = FMT[k](P[k]); } }
+function syncToggles() { document.querySelectorAll('.toggle').forEach(t => t.classList.toggle('on', !!P[t.dataset.k]));
+  $('#waveRows').classList.toggle('off', !P.wave); $('#rainRows').classList.toggle('off', !P.rain); }
+document.querySelectorAll('.toggle').forEach(t => t.addEventListener('click', () => { P[t.dataset.k] = !P[t.dataset.k]; syncToggles(); }));
+function buttons(host, items, cur, onPick) { host.innerHTML = ''; items.forEach((it, i) => { const b = document.createElement('button'); b.textContent = it.name || it; if (it.desc) b.title = it.desc;
+    b.addEventListener('click', () => { onPick(i); [...host.children].forEach((c, j) => c.classList.toggle('on', j === i)); }); host.appendChild(b); });
+  [...host.children].forEach((c, j) => c.classList.toggle('on', j === cur)); }
+buttons($('#presets'), PRESETS, 0, i => { preset = PRESETS[i]; seed = 1; loadPreset(); });
+buttons($('#tools'), TOOLS, 0, i => setTool(i));
+buttons($('#modes'), ['水面', '高度', '流速', '涡度'], 0, i => { P.mode = i; });
+buttons($('#themes'), ['白天', '维港夜色'], P.theme, i => { P.theme = i; });
+function setTool(i) { P.tool = i; [...$('#tools').children].forEach((c, j) => c.classList.toggle('on', j === i)); $('#hint').textContent = TOOLS[i].hint; $('#toolKey').textContent = '按 1–6 切换';
+  $('#sw').style.display = i === 2 ? 'flex' : 'none'; }
+document.querySelectorAll('#sw i').forEach(el => el.addEventListener('click', () => { P.dye = +el.dataset.c; document.querySelectorAll('#sw i').forEach(x => x.classList.toggle('on', x === el)); }));
+$('#regen').addEventListener('click', () => { seed++; loadPreset(); });
+const RES = [384, 512, 768, 1024]; $('#resBtn').addEventListener('click', () => { N = RES[(RES.indexOf(N) + 1) % RES.length]; loadPreset(true); });
+$('#clrBoats').addEventListener('click', () => { boats = []; });
+$('#clrDye').addEventListener('click', clearDye);
+$('#pause').addEventListener('click', () => { P.paused = !P.paused; $('#pause').classList.toggle('on', P.paused); });
+$('#reset').addEventListener('click', () => { clearWater(); simT = 0; });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') { e.preventDefault(); $('#pause').click(); } else if (e.key === 'r' || e.key === 'R') $('#reset').click();
+  else if (e.key >= '1' && e.key <= '6') setTool(+e.key - 1); });
+function status() { if (!S) return; const c = Math.sqrt(G * P.depth);
+  $('#domTxt').textContent = (DOMAIN >= 1000 ? (DOMAIN / 1000).toFixed(DOMAIN % 1000 ? 2 : 0) + ' km' : DOMAIN + ' m') + ' 见方';
+  $('#resBtn').textContent = '网格 ' + N; stat.base = `网格 ${N}×${N} · 每格 ${DX.toFixed(1)} m · 波速 √(gh) = ${c.toFixed(1)} m/s`; }
+const stat = { base: '', fps: 0 };
+function loadPreset(keepBoats) {
+  const oldBoats = boats; build(N); DOMAIN = preset.size; DX = DOMAIN / N; preset.make(seed); uploadMask(); clearWater(); clearDye(); simT = 0;
+  P.open = preset.open; P.wave = preset.wave; P.depth = preset.depth || 8; P.speed = preset.speed || 3; if (preset.waveT) P.waveT = preset.waveT; syncToggles(); syncRanges();
+  boats = keepBoats ? oldBoats.filter(b => isSea(b.a[0] * N, b.a[1] * N) && isSea(b.b[0] * N, b.b[1] * N)) : autoBoats(preset.boats);
+  $('#regen').disabled = !['piers', 'breakwater', 'islands', 'canals'].includes(preset.id); $('#regen').style.opacity = $('#regen').disabled ? .4 : 1;
+  status(); }
+
+// ---------- main loop ----------
+let acc = 0, last = performance.now(), ftA = 16;
+function frame(now) {
+  const fdt = Math.min(100, now - last); last = now; ftA += (fdt - ftA) * 0.05;
+  if (!P.paused) { acc += P.speed; let n = 0; const steps = Math.min(12, Math.floor(acc)); acc -= steps;
+    for (n = 0; n < steps; n++) { const b = boatSources(), first = n === 0;
+      step({ pushes: b.pushes.concat(first ? Q.pushes : []), hulls: b.hulls, drops: rainDrops().concat(first ? Q.drops : []), dyes: first ? Q.dyes : [] });
+      if (first) { Q.pushes = []; Q.drops = []; Q.dyes = []; } } }
+  else if (Q.pushes.length || Q.drops.length || Q.dyes.length) { Q.pushes = []; Q.drops = []; Q.dyes = []; }
+  render();
+  if ((now / 500 | 0) !== stat.tick) { stat.tick = now / 500 | 0; $('#status').innerHTML = stat.base + '<br>' + (1000 / ftA).toFixed(0) + ' 帧/秒 · 模拟 ' + simT.toFixed(0) + ' s' + (P.paused ? ' · 已暂停' : ''); }
+  requestAnimationFrame(frame); }
+
+seaImg = new Image(); seaImg.onload = () => { loadPreset(); setTool(0); requestAnimationFrame(frame); }; seaImg.onerror = () => fatal('地形图没载入。'); seaImg.src = SEA_PNG;
+addEventListener('resize', () => { if (S) render(); });
+</script>
+</body>
+</html>
