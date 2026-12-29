@@ -1036,8 +1036,8 @@ $('#zip').addEventListener('click', async () => { const btn = $('#zip'), label =
 let last = performance.now(), ftA = 16;
 function frame(now) {
   const fdt = Math.min(100, now - last); last = now; ftA += (fdt - ftA) * 0.05; let T = 0;
-  if (!P.paused) { T = P.speed * DT;                                           // simulated time this frame; up to 12 steps, beyond that longer steps, well inside the wave's CFL limit
-    const cfl = 0.35 * DX / Math.sqrt(G * (P.depth + 2)), k = Math.min(32, Math.max(Math.min(P.speed, 12), Math.ceil(T / cfl))), dt = T / k;
+  if (!P.paused) { T = P.speed * DT;                                           // simulated time this frame; up to 8 steps, beyond that longer steps, well inside the wave's CFL limit
+    const cfl = 0.35 * DX / Math.sqrt(G * (P.depth + 2)), k = Math.min(32, Math.max(Math.min(P.speed, 8), Math.ceil(T / cfl))), dt = T / k;
     for (let i = 0; i < k; i++) { const b = boatSources(), mine = Q.pushes.splice(0, Math.max(0, 32 - b.pushes.length));    // the pointer's pushes first, spread over the steps
       step({ pushes: mine.concat(b.pushes), hulls: b.hulls, drops: rainDrops(dt / DT).concat(Q.drops.splice(0, 12)) }, dt); } }
   else { Q.pushes = []; Q.drops = []; }
