@@ -58,6 +58,18 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 9px; background: var(-
 #status { font: 10px/1.7 ui-monospace, "SF Mono", Menlo, monospace; color: var(--mute); margin-top: 12px; }
 kbd { font: 9.5px ui-monospace, Menlo, monospace; padding: 0 4px; border-radius: 3px; background: var(--chip); color: var(--mute); }
 button kbd { background: transparent; color: inherit; opacity: .6; }
+#lock { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10,11,14,.28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 10; opacity: 0; transition: opacity .3s cubic-bezier(.2,.7,.2,1); }
+#lock.show { opacity: 1; }
+#lock[hidden] { display: none; }
+#lockCard { width: 300px; background: var(--bg); color: var(--fg); border-radius: 14px; padding: 24px 24px 20px; box-shadow: 0 24px 60px rgba(0,0,0,.25); transform: translateY(10px) scale(.98); transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+#lock.show #lockCard { transform: none; }
+#lockCard h3 { font-size: 15px; font-weight: 500; letter-spacing: .04em; }
+#lockCard p { font-size: 11.5px; color: var(--mute); margin: 4px 0 14px; }
+#lockPw { width: 100%; font: 13px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; color: var(--fg); background: var(--chip); border: 1px solid transparent; border-radius: 7px; padding: 9px 10px; outline: none; transition: border-color .2s; }
+#lockPw:focus { border-color: var(--fg); }
+.lockMsg { min-height: 18px; font-size: 11.5px; color: var(--acc); margin: 6px 0 8px; }
+#lockCard.shake { animation: shake .42s cubic-bezier(.36, .07, .19, .97); }
+@keyframes shake { 15%, 85% { transform: translateX(-3px); } 30%, 70% { transform: translateX(5px); } 50% { transform: translateX(-6px); } }
 #err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; color: #fff; background: #0b0c10; font-size: 15px; padding: 40px; text-align: center; }
 @media (max-width: 760px) {
   #stage { right: 0; bottom: 46vh; }
@@ -141,10 +153,14 @@ button kbd { background: transparent; color: inherit; opacity: .6; }
 
   <section>
     <div class="grid g2"><button id="pause">暂停 <kbd>空格</kbd></button><button id="reset">水面复位 <kbd>R</kbd></button></div>
-    <button id="zip" class="wide" style="margin-top:4px">下载整个项目（.zip）</button>
+    <button id="zip" class="wide" style="margin-top:4px">下载源代码（.zip，需要密码）</button>
     <div id="status"></div>
   </section>
 </aside>
+<div id="lock" hidden><form id="lockCard"><h3>下载源代码</h3><p>请输入密码</p>
+  <input id="lockPw" type="password" autocomplete="off" spellcheck="false" aria-label="密码">
+  <div class="lockMsg" id="lockMsg"></div>
+  <div class="grid g2"><button type="button" id="lockNo">取消</button><button type="submit" id="lockGo" class="on">下载</button></div></form></div>
 <div id="err"></div>
 <script>
 'use strict';
@@ -1146,11 +1162,23 @@ async function projectZip() {
   if (location.protocol.startsWith('http')) try { const r = await fetch(location.pathname, { cache: 'no-cache' }); if (r.ok) page = await r.text(); } catch (e) { }   // the file exactly as served
   const enc = new TextEncoder(), png = Uint8Array.from(atob(SEA_PNG.split(',')[1]), ch => ch.charCodeAt(0));
   return makeZip([['water-sandbox/index.html', enc.encode(page)], ['water-sandbox/README.md', enc.encode(README)], ['water-sandbox/simsea_big.png', png]]); }
-$('#zip').addEventListener('click', async () => { const btn = $('#zip'), label = btn.textContent; btn.disabled = true; btn.textContent = '正在打包…';
-  try { const a = document.createElement('a'); a.href = URL.createObjectURL(await projectZip()); a.download = 'water-sandbox.zip'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-  catch (e) { alert('打包没成功：' + e.message); }
-  finally { btn.disabled = false; btn.textContent = label; } });
+const ZIP_LOCK = { salt: '4f8c1e946350cf3708936bb23ebd9260', it: 210000, hash: 'fcdb525327968eec1e95b2cb92638924321a5db275451c647dbffe3143ac1fff' };   // PBKDF2-SHA-256 of the download password, salted; the password itself is not in the page
+async function zipKeyOk(pw) { if (!crypto.subtle) throw new Error('这个浏览器核对不了密码（要用 https 打开）');
+  const hex = t => Uint8Array.from(t.match(/../g), h => parseInt(h, 16)), key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.trim()), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: hex(ZIP_LOCK.salt), iterations: ZIP_LOCK.it }, key, 256));
+  return [...bits].map(b => b.toString(16).padStart(2, '0')).join('') === ZIP_LOCK.hash; }
+function openLock() { const L = $('#lock'); L.hidden = false; $('#lockPw').value = ''; $('#lockMsg').textContent = ''; requestAnimationFrame(() => { L.classList.add('show'); $('#lockPw').focus(); }); }
+function closeLock() { const L = $('#lock'); L.classList.remove('show'); setTimeout(() => { L.hidden = true; }, 300); }
+$('#zip').addEventListener('click', openLock);
+$('#lockNo').addEventListener('click', closeLock);
+$('#lock').addEventListener('pointerdown', e => { if (e.target.id === 'lock') closeLock(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#lock').hidden) closeLock(); });
+$('#lockCard').addEventListener('submit', async e => { e.preventDefault(); const go = $('#lockGo'), msg = $('#lockMsg'); go.disabled = true; msg.textContent = '';
+  try { if (!(await zipKeyOk($('#lockPw').value))) { msg.textContent = '密码不对'; const c = $('#lockCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); $('#lockPw').select(); return; }
+    go.textContent = '正在打包…'; const a = document.createElement('a'); a.href = URL.createObjectURL(await projectZip()); a.download = 'water-sandbox.zip'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000); closeLock(); }
+  catch (err) { msg.textContent = '没成功：' + err.message; }
+  finally { go.disabled = false; go.textContent = '下载'; } });
 
 // ---------- main loop ----------
 let last = performance.now(), ftA = 16;
