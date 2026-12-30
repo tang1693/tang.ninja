@@ -12,7 +12,7 @@ Yang Tang 的科研主页，加上孩子们做的浏览器游戏。
 | chizi.tang.ninja | `kids/chizi/games/` |
 | mozi.tang.ninja | `kids/mozi/games/` |
 | liangzi.tang.ninja | `kids/liangzi/games/` |
-| wind.tang.ninja | `apps/wind/index.html`（3D 风场 CFD 演示，源码在 Dropbox 的 `Claude/CFD/garden-wind-3d/`）；`apps/wind/cfd-garden-wind-3d.zip` 是网页上「下载整个项目」按钮给的源码包 |
+| wind.tang.ninja | `apps/wind/index.html`（3D 风场 CFD 演示，源码在 Dropbox 的 `Claude/CFD/garden-wind-3d/`）；`apps/wind/cfd-garden-wind-3d.zip.enc` 是网页上「下载整个项目」按钮给的源码包，加了密，输入密码才能下载 |
 | water.tang.ninja | `apps/water/index.html`（浅水方程沙盒：维港等七种地形，推水、落水滴、染料、画陆地、放船、造浪机、下雨；像桌上的等高线模型（海图、夜航、白瓷三种样式），相机可以 360° 转；还有漩涡、涌泉、打水漂、陨石、海啸、潮汐、风、漂流粒子、夜光；页面上能直接下载整个项目的 .zip；水的代码来自维港影片里天上那片海；一个文件，什么都不依赖） |
 | tang.ninja/harbour/ | `apps/harbour/`（维港水晶模型滚动影片，4K 帧，由 Claude 从 Mac mini 上的渲染生成；要用 harbour.tang.ninja 需在 Cloudflare 加这个域名） |
 | tang.ninja/harbour-v/ | `apps/harbour-v/`（同一部影片的视频版测试：帧用 H.264 / AV1 视频压缩，浏览器用 WebCodecs 解码；不支持时用 harbour 的图片包） |
@@ -65,7 +65,7 @@ Yang Tang 的科研主页，加上孩子们做的浏览器游戏。
 2. 在 `site.json` 的 `apps` 里加一项：`id` 是子域名。
 3. 在 Cloudflare 的 tang-ninja 这个 Worker 里，**Settings → Domains & Routes** 加上 `<名字>.tang.ninja`。
 
-更新 wind：在 Dropbox 的 `Claude/CFD/garden-wind-3d/` 里运行 `npm run build`，把生成的 `dist/index.html` 覆盖到 `apps/wind/index.html`（文件开头那段开源许可说明要保留），再重新打包 `apps/wind/cfd-garden-wind-3d.zip`（整个 `garden-wind-3d` 文件夹，不含 `node_modules`，里面的 `dist/index.html` 也要带那段许可说明），或者直接告诉 Claude。
+更新 wind：在 Dropbox 的 `Claude/CFD/garden-wind-3d/` 里运行 `npm run build`，把生成的 `dist/index.html` 覆盖到 `apps/wind/index.html`（文件开头那段开源许可说明要保留），再重新打包整个 `garden-wind-3d` 文件夹（不含 `node_modules`，里面的 `dist/index.html` 也要带那段许可说明），用 `DOWNLOAD_PASSWORD='密码' node tools/encrypt-download.mjs 包.zip apps/wind/cfd-garden-wind-3d.zip.enc` 加密后放进去。仓库是公开的，所以只放加密后的文件，密码不要写进仓库。或者直接告诉 Claude，再把密码给它。
 
 ## Cloudflare 设置（只需要做一次）
 
